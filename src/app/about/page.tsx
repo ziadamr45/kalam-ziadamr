@@ -8,21 +8,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-const PUBLISHING_SCHEDULE = [
-  {
-    day: "الإثنين",
-    time: "١٠:٠٠ مساءً بتوقيت القاهرة",
-    section: "قسم «موازين»",
-    note: "قراءة فكرية متزنة لضبط البوصلة وسط زحام الأسبوع.",
-  },
-  {
-    day: "الخميس (ليلة الجمعة)",
-    time: "١٠:٠٠ مساءً بتوقيت القاهرة",
-    section: "قسم «الإسلام والحياة»",
-    note: "وقفة هادئة مع قيمةٍ إيمانيةٍ وأخلاقيةٍ في مطلع الإجازة.",
-  },
-];
-
 const CHECKLIST = [
   "هل يضيف المقال قيمة حقيقية قابلة للإحساس أو التطبيق؟",
   "هل هو خالٍ من الحشو والتكرار والسطحية؟",
@@ -75,68 +60,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section id="publishing-schedule" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-12 sm:px-6">
-          <div
-            className="rounded-3xl border p-6 shadow-soft sm:p-8"
-            style={{ background: "var(--surface)", borderColor: "var(--border)" }}
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-ui text-2xl font-bold" style={{ color: "var(--ink)" }}>
-                مواعيد النشر وميثاق احترام الوقت
-              </h2>
-              <span className="font-ui text-xs" style={{ color: "var(--ink-muted)" }}>
-                آخر تحديث للجدول: نوفمبر ٢٠٢٦
-              </span>
-            </div>
-            <p className="font-body mt-2 text-sm leading-8" style={{ color: "var(--ink-muted)" }}>
-              ننشر مقالين فقط كل أسبوع في توقيتٍ مسائيٍّ هادئٍ مختارٍ بعناية بعيدًا عن أوقات الصلوات
-              الخمس طوال العام:
-            </p>
-
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              {PUBLISHING_SCHEDULE.map((slot) => (
-                <div
-                  key={slot.day}
-                  className="rounded-2xl border p-4"
-                  style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-ui text-base font-bold" style={{ color: "var(--ink)" }}>
-                      {slot.day}
-                    </span>
-                    <span
-                      className="font-ui rounded-full px-2.5 py-0.5 text-xs font-bold"
-                      style={{ background: "var(--accent-soft)", color: "var(--accent-strong)" }}
-                    >
-                      {slot.section}
-                    </span>
-                  </div>
-                  <p className="font-ui mt-1.5 text-xs font-semibold" style={{ color: "var(--accent-strong)" }}>
-                    {slot.time}
-                  </p>
-                  <p className="font-body mt-2 text-sm leading-7" style={{ color: "var(--ink-muted)" }}>
-                    {slot.note}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <blockquote
-              className="font-body mt-5 rounded-2xl border-r-4 px-5 py-4 text-sm leading-8 sm:text-base"
-              style={{
-                background: "var(--bg-soft)",
-                borderColor: "var(--accent)",
-                color: "var(--ink)",
-              }}
-            >
-              «مقالاتنا لا تفوت؛ إن وصلك إشعارنا وأنت في صلاةٍ أو وردِ قرآنٍ أو مع أهلك أو في عملٍ أو
-              دراسةٍ نافعة، فدَعْه لوقت فراغك — فالكلام النافع ينتظر، أما أوقات الطاعة والبرّ فلا
-              تُؤجَّل.»
-            </blockquote>
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-3xl px-4 pb-16 sm:px-6 sm:pb-20">
+        <section className="mx-auto max-w-3xl px-4 pb-12 sm:px-6">
           <h2 className="font-ui mb-6 text-2xl font-bold" style={{ color: "var(--ink)" }}>
             معايير «كلام له لازمة» قبل النشر
           </h2>
@@ -159,6 +83,48 @@ export default function AboutPage() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section id="publishing-schedule" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-16 sm:px-6 sm:pb-20">
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-ui text-2xl font-bold" style={{ color: "var(--ink)" }}>
+              إيقاع النشر واحترام وقتك
+            </h2>
+            <span className="font-ui text-xs" style={{ color: "var(--ink-muted)" }}>
+              آخر تحديث: نوفمبر ٢٠٢٦
+            </span>
+          </div>
+
+          <div
+            className="divide-y rounded-2xl border shadow-soft"
+            style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
+              <span className="font-ui font-bold" style={{ color: "var(--ink)" }}>
+                الإثنين — قسم «موازين»
+              </span>
+              <span className="font-ui text-sm" style={{ color: "var(--ink-muted)" }}>
+                ٩:٠٠ م شتاءً · ١٠:٠٠ م صيفًا (بتوقيت القاهرة)
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4" style={{ borderColor: "var(--border)" }}>
+              <span className="font-ui font-bold" style={{ color: "var(--ink)" }}>
+                الخميس (ليلة الجمعة) — قسم «الإسلام والحياة»
+              </span>
+              <span className="font-ui text-sm" style={{ color: "var(--ink-muted)" }}>
+                ٩:٠٠ م شتاءً · ١٠:٠٠ م صيفًا (بتوقيت القاهرة)
+              </span>
+            </div>
+          </div>
+
+          <p
+            className="font-body mt-5 border-r-2 pr-4 text-base leading-9"
+            style={{ borderColor: "var(--accent)", color: "var(--ink-muted)" }}
+          >
+            مقالاتنا لا تفوت؛ اختيرت المواعيد بعيدًا عن أوقات الصلاة، وإن وصلك إشعارنا وأنت في صلاةٍ
+            أو وردِ قرآنٍ أو مع أهلك أو في عملٍ أو دراسةٍ نافعة، فدَعْه لوقت فراغك — فالكلام النافع
+            ينتظر، أما أوقات الطاعة والبرّ فلا تُؤجَّل.
+          </p>
         </section>
       </main>
       <SiteFooter />
