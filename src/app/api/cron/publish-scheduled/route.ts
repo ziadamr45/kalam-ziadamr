@@ -78,13 +78,13 @@ export async function GET(request: Request) {
     }
 
     /* إشعار «مقال جديد» عبر المرسل المركزي الموحد: جرس لكل المسجلين غير الموقوفين
-       + بث ويب فوري مع احترام تفضيلات بث المقالات لكل قارئ — محمي كليًا */
+       + بث ويب فوري مع احترام تفضيلات بث المقالات لكل قارئ — هادئ وبلا استعجال */
     try {
       for (const article of due) {
         await dispatchBroadcast({
           type: "ARTICLE_PUBLISHED",
           title: `مقال جديد: ${article.title}`,
-          message: "حديثًا على منصة كلام له لازمة — اقرأه الآن قبل أن تلهث عيناك.",
+          message: "مقالٌ جديد على منصة «كلام له لازمة» — في انتظارك وقت فراغك وهدوء بالك.",
           link: `/article/${article.slug}`,
           pushTag: "new-article",
         });

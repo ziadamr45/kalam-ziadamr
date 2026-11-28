@@ -100,6 +100,15 @@ export function NotificationPreferencesCard({
         </li>
       </ul>
 
+      <p
+        className="mt-4 rounded-xl border px-4 py-3 text-xs leading-6"
+        style={{ background: "var(--bg-soft)", borderColor: "var(--border)", color: "var(--ink-muted)" }}
+      >
+        إشعاراتنا هادئة: مقالان فقط أسبوعيًا (الإثنين والخميس ١٠:٠٠ مساءً بتوقيت القاهرة، بعيدًا عن أوقات
+        الصلاة). إن وصلك إشعارنا وأنت في صلاةٍ أو وردِ قرآنٍ أو دراسةٍ أو مع أهلك، فدَعْه لوقت فراغك —
+        المقال ينتظرك.
+      </p>
+
       {status && (
         <p
           className="mt-3 rounded-xl px-4 py-2.5 text-xs font-bold leading-6"

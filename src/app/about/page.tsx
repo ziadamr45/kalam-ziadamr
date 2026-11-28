@@ -4,17 +4,35 @@ import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
   title: "عن المنصة",
-  description: "فلسفة «كلام له لازمة» ومعايير النشر الصارمة قبل أن يرى أي مقال النور.",
+  description: "فلسفة «كلام له لازمة» ومعايير النشر الصارمة ومواعيد النشر الهادئة قبل أن يرى أي مقال النور.",
   alternates: { canonical: "/about" },
 };
+
+const PUBLISHING_SCHEDULE = [
+  {
+    day: "الإثنين",
+    time: "١٠:٠٠ مساءً بتوقيت القاهرة",
+    section: "قسم «موازين»",
+    note: "قراءة فكرية متزنة لضبط البوصلة وسط زحام الأسبوع.",
+  },
+  {
+    day: "الخميس (ليلة الجمعة)",
+    time: "١٠:٠٠ مساءً بتوقيت القاهرة",
+    section: "قسم «الإسلام والحياة»",
+    note: "وقفة هادئة مع قيمةٍ إيمانيةٍ وأخلاقيةٍ في مطلع الإجازة.",
+  },
+];
 
 const CHECKLIST = [
   "هل يضيف المقال قيمة حقيقية قابلة للإحساس أو التطبيق؟",
   "هل هو خالٍ من الحشو والتكرار والسطحية؟",
   "هل الفكرة واضحة من العنوان والمختصر دون تشتيت؟",
-  "هل اللغة رصينة ومحترمة ونقية للقارئ؟",
-  "هل يخلو مما يخالف الشريعة والقيم العربية الأصيلة؟",
-  "هل النسخة المشكولة دقيقة إعرابيًا وتشكيليًا؟",
+  "هل اللغة فصحى بيضاء رصينة ومحترمة ومخالصة للقارئ؟",
+  "هل تم التحقق الحرفي من كل آية قرآنية (النص والسورة والرقم) وصحة كل حديث (لا ضعيف ولا موضوع)؟",
+  "هل يخلو المقال من الفتوى بغير علم أو التمييع في الثوابت الشرعية؟",
+  "هل الفكرة والأمثلة والغلاف مناسبة لجميع الأعمار والأسر؟",
+  "هل النسخة المشكولة دقيقة إعرابيًا وتشكيليًا مع ضبط تنوين الفتح قبل الألف؟",
+  "هل يحترم المقال وقت القارئ ويخلو من أساليب الإثارة أو الاستفزاز أو تشتيت الانتباه؟",
   "هل تستحق هذه الكلمات أن تكون «لازمة» يرجع إليها القارئ؟",
 ];
 
@@ -42,18 +60,79 @@ export default function AboutPage() {
               محترم لذهن قارئه ووقته.
             </p>
             <p>
-              هنا لا ننشر إلا ما مرّ عبر فحص أخلاقي صارم قبل النشر، ولا تُولَّد مقالات آليًا إطلاقًا؛
-              كل كلمة تكتبها وتراجعها يد إعداد التحرير، وتُقدَّم بنسختين: نسخة انسيابية للقراءة
-              السريعة، ونسخة مشكولة بالكامل لطلاب اللغة والمعلمين — لأن العربية تستحق هذه العناية.
+              هنا لا ننشر إلا ما مرّ عبر فحص أخلاقي وشرعي صارم قبل النشر، وتُقدَّم المقالات بنسختين:
+              نسخة انسيابية للقراءة السريعة، ونسخة مشكولة بالكامل لطلاب اللغة ومحبي القراءة المتقنة —
+              لأن العربية تستحق هذه العناية.
             </p>
             <p>
               كما يمكنك الاستماع إلى المقالات صوتيًا مع تتبع حي للكلمات، ومحاورة أفكار كل مقال بعمق
               عبر المحاور الفكري، والمشاركة في حوار منضبط يصون الكلمة الطيبة ويقدّر أثر القارئ.
             </p>
             <p>
-              لا نطاردك بإشعارات، ولا نبيع بياناتك، ولا نعترض رؤيتك بإعلانات. المقياس واحد: إن لم
-              يكن لهذا الكلام لازمة، فهو ليس منّا.
+              لا نطاردك بإشعارات، ولا نبيع بياناتك، ولا نعترض رؤيتك بإعلانات، ولا نصنع محتوى يستنزف
+              تركيزك أو يُشغلك عمّا هو أولى. المقياس واحد: إن لم يكن لهذا الكلام لازمة، فهو ليس منّا.
             </p>
+          </div>
+        </section>
+
+        <section id="publishing-schedule" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-12 sm:px-6">
+          <div
+            className="rounded-3xl border p-6 shadow-soft sm:p-8"
+            style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-ui text-2xl font-bold" style={{ color: "var(--ink)" }}>
+                مواعيد النشر وميثاق احترام الوقت
+              </h2>
+              <span className="font-ui text-xs" style={{ color: "var(--ink-muted)" }}>
+                آخر تحديث للجدول: نوفمبر ٢٠٢٦
+              </span>
+            </div>
+            <p className="font-body mt-2 text-sm leading-8" style={{ color: "var(--ink-muted)" }}>
+              ننشر مقالين فقط كل أسبوع في توقيتٍ مسائيٍّ هادئٍ مختارٍ بعناية بعيدًا عن أوقات الصلوات
+              الخمس طوال العام:
+            </p>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {PUBLISHING_SCHEDULE.map((slot) => (
+                <div
+                  key={slot.day}
+                  className="rounded-2xl border p-4"
+                  style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-ui text-base font-bold" style={{ color: "var(--ink)" }}>
+                      {slot.day}
+                    </span>
+                    <span
+                      className="font-ui rounded-full px-2.5 py-0.5 text-xs font-bold"
+                      style={{ background: "var(--accent-soft)", color: "var(--accent-strong)" }}
+                    >
+                      {slot.section}
+                    </span>
+                  </div>
+                  <p className="font-ui mt-1.5 text-xs font-semibold" style={{ color: "var(--accent-strong)" }}>
+                    {slot.time}
+                  </p>
+                  <p className="font-body mt-2 text-sm leading-7" style={{ color: "var(--ink-muted)" }}>
+                    {slot.note}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <blockquote
+              className="font-body mt-5 rounded-2xl border-r-4 px-5 py-4 text-sm leading-8 sm:text-base"
+              style={{
+                background: "var(--bg-soft)",
+                borderColor: "var(--accent)",
+                color: "var(--ink)",
+              }}
+            >
+              «مقالاتنا لا تفوت؛ إن وصلك إشعارنا وأنت في صلاةٍ أو وردِ قرآنٍ أو مع أهلك أو في عملٍ أو
+              دراسةٍ نافعة، فدَعْه لوقت فراغك — فالكلام النافع ينتظر، أما أوقات الطاعة والبرّ فلا
+              تُؤجَّل.»
+            </blockquote>
           </div>
         </section>
 

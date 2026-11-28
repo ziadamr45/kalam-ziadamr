@@ -29,7 +29,7 @@ const PHILOSOPHY = [
   },
   {
     title: "لا سطحية",
-    body: "مقالات تمرّ عبر قائمة فحص أخلاقي صارمة قبل النشر.. إن لم يكن لها لازمة، فهي ليست منّا.",
+    body: "مقالات تمرّ عبر قائمة فحص أخلاقي وشرعي صارمة قبل النشر.. إن لم يكن لها لازمة، فهي ليست منّا.",
   },
 ];
 
@@ -229,6 +229,23 @@ export default async function HomePage() {
                   <p className="font-body mt-2 text-sm leading-8" style={{ color: "var(--ink-muted)" }}>{p.body}</p>
                 </div>
               ))}
+            </div>
+
+            <div
+              className="mt-8 flex flex-col items-center justify-between gap-3 rounded-2xl border px-5 py-4 text-center sm:flex-row sm:text-right"
+              style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+            >
+              <p className="font-body text-sm leading-7" style={{ color: "var(--ink-muted)" }}>
+                <strong className="font-ui" style={{ color: "var(--ink)" }}>مواعيد النشر الهادئة: </strong>
+                مقالان أسبوعيًا — الإثنين (موازين) والخميس ليلة الجمعة (الإسلام والحياة) الساعة ١٠:٠٠ مساءً بتوقيت القاهرة، بعيدًا عن أوقات الصلاة.
+              </p>
+              <Link
+                href="/about#publishing-schedule"
+                className="font-ui shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition-opacity hover:opacity-85"
+                style={{ background: "var(--accent-soft)", color: "var(--accent-strong)" }}
+              >
+                ميثاق احترام الوقت
+              </Link>
             </div>
           </div>
         </section>
