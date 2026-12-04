@@ -441,7 +441,7 @@ export function ArticleReader({
         }}
       >
         <div className="mx-auto flex max-w-md items-center justify-center gap-3 sm:max-w-(--breakpoint-md) sm:gap-2">
-            <div ref={saveMenuRef} className="shrink-0 max-sm:flex-1 sm:relative sm:order-4" data-tour="save-btn">
+            <div ref={saveMenuRef} className="shrink-0 max-sm:flex-1 sm:relative sm:order-6" data-tour="save-btn">
               <button
                 onClick={() => {
                   setToolsOpen(false);
@@ -462,7 +462,7 @@ export function ArticleReader({
               {saveMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute bottom-full left-3 right-3 mb-2 max-h-[calc(100dvh-5.5rem)] w-auto max-w-none overflow-y-auto overscroll-contain rounded-2xl border p-2 shadow-lift animate-fade-in sm:left-auto sm:right-0 sm:w-80 sm:max-w-[calc(100vw-2rem)]"
+                  className="absolute bottom-full left-3 right-3 mb-2 max-h-[calc(100dvh-5.5rem)] w-auto max-w-none overflow-y-auto overscroll-contain rounded-2xl border p-2 shadow-lift animate-fade-in sm:left-0 sm:right-auto sm:w-80 sm:max-w-[calc(100vw-2rem)]"
                   style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                 >
                   <button
@@ -625,7 +625,7 @@ export function ArticleReader({
               type="button"
               onClick={() => { setToolsOpen(false); window.print(); }}
               data-tour="pdf-btn"
-              className={`${mobileReadingToolClass} sm:order-5 min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-2 py-1 text-[11px] transition-all hover:bg-(--accent-soft) sm:px-3 sm:text-sm`}
+              className={`${mobileReadingToolClass} sm:order-4 min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-2 py-1 text-[11px] transition-all hover:bg-(--accent-soft) sm:px-3 sm:text-sm`}
               style={{ color: "var(--ink-muted)" }}
               title="نسخة ورقية رسمية بمحرك الطباعة الأصيل للمتصفح — اختر «حفظ كـ PDF» من نافذة الطباعة"
             >
@@ -634,7 +634,7 @@ export function ArticleReader({
               <span className="hidden sm:inline">طباعة / حفظ PDF</span>
             </button>
 
-            <div className="flex min-h-11 items-center max-sm:[&>button]:w-full sm:order-6" data-tour="quote-btn" onClick={() => setToolsOpen(false)}>
+            <div className="flex min-h-11 items-center max-sm:[&>button]:w-full sm:order-5" data-tour="quote-btn" onClick={() => setToolsOpen(false)}>
               <QuoteGenerator
                 articleId={article.id}
                 articleTitle={article.title}
