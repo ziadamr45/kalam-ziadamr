@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BrandMark } from "@/components/brand-mark";
 
 const TRIGGER_PX = 76;
 const MAX_PULL_PX = 104;
@@ -90,9 +89,9 @@ export function PullToRefresh() {
       }}
     >
       <div
-        className="flex h-11 w-11 items-center justify-center rounded-full border shadow-lift backdrop-blur-md"
+        className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border shadow-lift backdrop-blur-md"
         style={{
-          background: "color-mix(in srgb, var(--surface) 92%, transparent)",
+          background: "color-mix(in srgb, var(--surface) 94%, transparent)",
           borderColor: ready || refreshing ? "var(--accent)" : "var(--border)",
         }}
       >
@@ -104,7 +103,25 @@ export function PullToRefresh() {
             transition: refreshing ? undefined : "transform 80ms linear",
           }}
         >
-          <BrandMark size={20} />
+          {/* شعار الوضع الساطع في الساطع، وشعار الوضع الداكن في الداكن تلقائيًا */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icons/icon-light-192.png"
+            alt=""
+            width={28}
+            height={28}
+            className="h-7 w-7 rounded-full object-cover dark:hidden"
+            aria-hidden
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icons/icon-192.png"
+            alt=""
+            width={28}
+            height={28}
+            className="hidden h-7 w-7 rounded-full object-cover dark:block"
+            aria-hidden
+          />
         </span>
       </div>
     </div>

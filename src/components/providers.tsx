@@ -13,6 +13,19 @@ import { PullToRefresh } from "@/components/pull-to-refresh";
 
 type Theme = "light" | "dark";
 
+function syncThemeToSw(next: Theme) {
+  if (typeof window === "undefined" || !("caches" in window)) return;
+  window.caches
+    .open("kalam-prefs")
+    .then((cache) =>
+      cache.put(
+        "/__theme__",
+        new Response(next, { headers: { "Content-Type": "text/plain" } }),
+      ),
+    )
+    .catch(() => {});
+}
+
 const ThemeContext = createContext<{
   theme: Theme;
   toggleTheme: () => void;
@@ -33,13 +46,18 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const stored =
       (typeof window !== "undefined" && window.localStorage.getItem("kalam_theme")) as Theme | null;
+    const resolved: Theme = stored === "dark" ? "dark" : "light";
     if (stored === "dark" || stored === "light") setTheme(stored);
+    syncThemeToSw(resolved);
     setReady(true);
     /* بطاقة تفضيلات القراءة في الملف الشخصي تبلّغ عن تغيير الثيم بهذا
        الحدث كي يبقى زر الترويسة متزامنًا ولا يقلب الثيم عكسيًا */
     const syncExternal = (e: Event) => {
       const next = (e as CustomEvent<Theme>).detail;
-      if (next === "dark" || next === "light") setTheme(next);
+      if (next === "dark" || next === "light") {
+        setTheme(next);
+        syncThemeToSw(next);
+      }
     };
     window.addEventListener("kalam-theme-change", syncExternal);
     return () => window.removeEventListener("kalam-theme-change", syncExternal);
@@ -60,6 +78,7 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
     setTheme((prev) => {
       const next: Theme = prev === "dark" ? "light" : "dark";
       applyTheme(next);
+      syncThemeToSw(next);
       try {
         window.localStorage.setItem("kalam_theme", next);
         document.cookie = `kalam_theme=${next}; path=/; max-age=31536000; samesite=lax`;
@@ -79,9 +98,32 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 function ServiceWorkerRegistrar() {
   useEffect(() => {
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+    if (!("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
+    const onSwMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; url?: string } | null;
+      if (data?.type !== "FOCUS_URL" || !data.url) return;
+      try {
+        const target = new URL(data.url, window.location.origin);
+        if (target.pathname !== window.location.pathname) {
+          window.location.href = target.href;
+          return;
+        }
+        if (target.hash && window.location.hash !== target.hash) {
+          window.history.replaceState(null, "", target.href);
+        }
+        const m = target.hash.match(/^#comment-([a-zA-Z0-9_-]+)$/);
+        if (m?.[1]) {
+          window.dispatchEvent(new CustomEvent("kalam:focus-comment", { detail: { id: m[1] } }));
+        }
+      } catch {}
+    };
+    navigator.serviceWorker.addEventListener("message", onSwMessage);
+    return () => {
+      navigator.serviceWorker.removeEventListener("message", onSwMessage);
+    };
   }, []);
   return null;
 }

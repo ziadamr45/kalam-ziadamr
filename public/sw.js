@@ -4,10 +4,11 @@
    الأصول الثابتة كاش أولًا. القراءة دون اتصال عبر IndexedDB.
    ============================================================ */
 
-/* رفع الإصدار: إضافة قارئ القراءة دون اتصال إلى التخزين المسبق */
-const CACHE_VERSION = "kalam-v12";
+/* رفع الإصدار: دعم أيقونة الإشعارات الفورية المتوافقة مع ثيم الموقع + تمرير تركيز التعليقات */
+const CACHE_VERSION = "kalam-v13";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
+const PREFS_CACHE = "kalam-prefs";
 
 /* الأصول الحرجة المُسبقة التخزين */
 const PRECACHE_URLS = [
@@ -16,6 +17,7 @@ const PRECACHE_URLS = [
   "/read-offline",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
+  "/icons/icon-light-192.png",
   "/icons/icon-512.png",
   "/icons/maskable-512.png",
   "/badge-public-96x96.png",
@@ -38,7 +40,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => !key.startsWith(CACHE_VERSION))
+            .filter((key) => !key.startsWith(CACHE_VERSION) && key !== PREFS_CACHE)
             .map((key) => caches.delete(key)),
         ),
       )
@@ -158,14 +160,25 @@ self.addEventListener("fetch", (event) => {
 
 /* ============================================================
    إشعارات الويب الفورية — Web Push بمعيار VAPID
-   الشعار الملون أيقونةً داخل متن الإشعار، والبادج المفرّغ ألفا-فقط
-   (أبيض صافٍ على شفاف) لشريط حالة أندرويد — النظام يحوّل أي بكسل
-   غير شفاف في حقل badge إلى مربع أبيض مصمت، لذا يُمنع نهائيًا
-   وضع صور ملونة فيه. وسم افتراضي ثابت + renotify يسمح بالتحديث الصوتي.
+   الشعار الملون يتبدّل تلقائيًا بحسب ثيم القارئ المحفوظ في الموقع
+   (فاتح أو داكن)، والبادج المفرّغ ألفا-فقط لشريط حالة أندرويد.
    ============================================================ */
 
-const PUSH_ICON = "/icons/icon-192.png";
+const PUSH_ICON_LIGHT = "/icons/icon-light-192.png";
+const PUSH_ICON_DARK = "/icons/icon-192.png";
 const PUSH_BADGE = "/badge-public-96x96.png";
+
+async function readSavedTheme() {
+  try {
+    const cache = await caches.open(PREFS_CACHE);
+    const res = await cache.match("/__theme__");
+    if (res) {
+      const val = (await res.text()).trim();
+      if (val === "dark" || val === "light") return val;
+    }
+  } catch {}
+  return "light";
+}
 
 self.addEventListener("push", (event) => {
   let data = {};
@@ -176,36 +189,55 @@ self.addEventListener("push", (event) => {
   }
 
   const title = data.title || "كلام له لازمة";
-  const options = {
-    body: data.body || "",
-    icon: data.icon || PUSH_ICON,
-    badge: data.badge || PUSH_BADGE,
-    tag: data.tag || "kalam-public-notification",
-    renotify: true,
-    dir: "rtl",
-    lang: "ar",
-    vibrate: [80, 40, 80],
-    data: { url: data.url || "/" },
-  };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    readSavedTheme().then((theme) => {
+      const themeIcon = theme === "dark" ? PUSH_ICON_DARK : PUSH_ICON_LIGHT;
+      const options = {
+        body: data.body || "",
+        icon: data.icon || themeIcon,
+        badge: data.badge || PUSH_BADGE,
+        tag: data.tag || "kalam-public-notification",
+        renotify: true,
+        dir: "rtl",
+        lang: "ar",
+        vibrate: [80, 40, 80],
+        data: { url: data.url || "/" },
+      };
+      return self.registration.showNotification(title, options);
+    }),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const target = new URL(
+  const targetUrl = new URL(
     event.notification.data?.url || "/",
     self.location.origin,
-  ).href;
+  );
+  const target = targetUrl.href;
 
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((clientList) => {
-        /* نافذة مفتوحة على الهدف نفسه → تركيز فوري */
+        /* نافذة مفتوحة على نفس المسار (ولو بهاش مختلف) → تركيز وإبلاغ فوري لفتح الردود والتمييز */
         for (const client of clientList) {
-          if (client.url === target && "focus" in client) return client.focus();
+          const clientUrl = new URL(client.url);
+          if (
+            clientUrl.origin === targetUrl.origin &&
+            clientUrl.pathname === targetUrl.pathname &&
+            "focus" in client
+          ) {
+            return client.focus().then((focused) => {
+              const c = focused || client;
+              c.postMessage({ type: "FOCUS_URL", url: target });
+              if (c.url !== target && "navigate" in c) {
+                return Promise.resolve(c.navigate(target)).catch(() => {});
+              }
+            });
+          }
         }
         /* نافذة مفتوحة على المنصة → تركيزها ثم التوجيه للهدف */
         for (const client of clientList) {
@@ -219,7 +251,7 @@ self.addEventListener("notificationclick", (event) => {
                 self.clients.openWindow(target),
               );
             }
-            return client.postMessage({ type: "NAVIGATE", url: target });
+            return client.postMessage({ type: "FOCUS_URL", url: target });
           }
         }
         /* لا نافذة مفتوحة → فتح الهدف مباشرة */
