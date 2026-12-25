@@ -9,15 +9,12 @@ import { parsePrivileges } from "@/lib/vip";
 import { AVATAR_FRAMES, isFrameUnlocked } from "@/lib/avatar-frames";
 import { SOCIAL_LINK_KEYS, type VerifiedSocialLinks } from "@/lib/verification-meta";
 
-/**
- * ============================================================
- * مسار تحديث الملف الشخصي — استقلالية الهوية
- * ============================================================
- * PUT: تعديل الاسم المعروض (بفحص فوري للأسماء المسيئة أو الفارغة)
- * والصورة الشخصية (رابط Cloudinary من /api/upload) والنبذة الفكرية وإطار الصورة.
- * إرسال أي حقل قيمته null يُرجعه لحالة Google الأصلية بنقرة واحدة.
- * بيانات Google الأصلية (email/googleId/name/image) لا تُمس إطلاقًا.
- */
+type NotificationPrefsPayload = {
+  pushNewArticles?: boolean;
+  impactAndReplies?: boolean;
+  weeklyDigest?: boolean;
+  readingReminders?: boolean;
+};
 
 export async function PUT(request: Request) {
   const session = await auth();
@@ -34,7 +31,7 @@ export async function PUT(request: Request) {
       bio?: string | null;
       extendedBio?: string | null;
       verifiedSocialLinks?: VerifiedSocialLinks | null;
-      notificationPrefs?: { pushNewArticles?: boolean; impactAndReplies?: boolean } | null;
+      notificationPrefs?: NotificationPrefsPayload | null;
     };
 
     const data: {
@@ -44,18 +41,16 @@ export async function PUT(request: Request) {
       bio?: string | null;
       extendedBio?: string | null;
       verifiedSocialLinks?: VerifiedSocialLinks | null;
-      notificationPrefs?: { pushNewArticles?: boolean; impactAndReplies?: boolean } | null;
+      notificationPrefs?: NotificationPrefsPayload | null;
     } = {};
 
-    /* ==================== الاسم المعروض ==================== */
     if (body.customName !== undefined) {
       if (body.customName === null || body.customName.trim() === "") {
-        data.customName = null; // استرجاع اسم Google الأصلي
+        data.customName = null;
       } else {
         const invalid = validateCustomName(body.customName);
         if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
 
-        /* الفلترة الأخلاقية نفسها المعتمدة للتعليقات — تحجب الأسماء المسيئة */
         const verdict = analyzeComment(body.customName);
         if (verdict.status === "REJECT") {
           return NextResponse.json(
@@ -67,10 +62,9 @@ export async function PUT(request: Request) {
       }
     }
 
-    /* ==================== الصورة الشخصية ==================== */
     if (body.customImage !== undefined) {
       if (body.customImage === null || body.customImage.trim() === "") {
-        data.customImage = null; // استرجاع صورة Google الأصلية بنقرة واحدة
+        data.customImage = null;
       } else {
         const img = body.customImage.trim();
         if (!/^https:\/\//.test(img) || img.length > 500) {
@@ -99,7 +93,6 @@ export async function PUT(request: Request) {
       }
     }
 
-    /* ==================== إطار الصورة الشخصية ==================== */
     if (body.avatarFrame !== undefined) {
       if (body.avatarFrame === null || body.avatarFrame === "" || body.avatarFrame === "none") {
         data.avatarFrame = null;
@@ -119,7 +112,6 @@ export async function PUT(request: Request) {
       }
     }
 
-    /* ==================== النبذة الفكرية ==================== */
     if (body.bio !== undefined) {
       if (body.bio === null || body.bio.trim() === "") {
         data.bio = null;
@@ -130,7 +122,6 @@ export async function PUT(request: Request) {
       }
     }
 
-    /* ==================== النبذة الموسعة (البطاقة الغنية لحاملي التوثيق) ==================== */
     if (body.extendedBio !== undefined) {
       if (body.extendedBio === null || body.extendedBio.trim() === "") {
         data.extendedBio = null;
@@ -150,7 +141,6 @@ export async function PUT(request: Request) {
       }
     }
 
-    /* ==================== تفضيلات الإشعارات ==================== */
     if (body.notificationPrefs !== undefined) {
       const raw = body.notificationPrefs;
       if (raw === null) {
@@ -159,11 +149,12 @@ export async function PUT(request: Request) {
         data.notificationPrefs = {
           pushNewArticles: raw.pushNewArticles !== false,
           impactAndReplies: raw.impactAndReplies !== false,
+          weeklyDigest: raw.weeklyDigest !== false,
+          readingReminders: raw.readingReminders !== false,
         };
       }
     }
 
-    /* ==================== الروابط الشخصية (المفاتيح المعتمدة فقط) ==================== */
     if (body.verifiedSocialLinks !== undefined) {
       if (body.verifiedSocialLinks === null) {
         data.verifiedSocialLinks = null;
@@ -233,7 +224,6 @@ export async function PUT(request: Request) {
   }
 }
 
-/** حالة القارئ الحية للواجهات — الهوية + التوثيق والصلاحيات الممنوحة */
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) {

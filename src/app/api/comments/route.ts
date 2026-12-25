@@ -12,12 +12,6 @@ import { requestIp, logSecurityEvent } from "@/lib/rate-limit";
 import { recordServerError } from "@/lib/error-alert";
 import { hasPrivilege } from "@/lib/vip";
 
-/**
- * قراءة حية لمفتاح «اعتماد التعليقات تلقائيًا» من لوحة الأدمن —
- * المصدر الأول: SystemSetting «system_settings» (مفتاح لوحة التحكم المباشر)،
- * والمصدر الاحتياطي: مفتاح SiteConfig بنفس الاسم (توافق مع المواصفة).
- * قراءة طازة في كل طلب — التبديل من اللوحة يسري فورًا بلا كاش ولا نشر.
- */
 async function readAutoApprove(): Promise<boolean> {
   try {
     const row = await prisma.systemSetting.findUnique({ where: { key: "system_settings" } });
@@ -51,9 +45,7 @@ const commentSchema = z.object({
   parentId: z.string().min(1).max(64).optional().nullable(),
   content: z.string().min(1).max(4000),
   fp: z.string().max(128).optional().default(""),
-  /* فخ الروبوتات — حقل مخفي لا يراه الإنسان */
   honey: z.string().max(200).optional().default(""),
-  /* التثبيت الذاتي — حصري لحاملي صلاحية selfPinComment */
   selfPin: z.boolean().optional().default(false),
 });
 
@@ -73,7 +65,6 @@ export async function POST(request: Request) {
     }
     const { articleId, parentId, content, fp, honey, selfPin } = parsed.data;
 
-    /* فخ السبام — بوت يملأ الحقل المخفي: تجاهل صامت بلا أي معالجة */
     if (honey) {
       logSecurityEvent({
         type: "HONEYPOT",
@@ -87,7 +78,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "بيانات غير صالحة" }, { status: 400 });
     }
 
-    /* مفتاح السيادة: قفل الحوار عامًا بإدارة المنصة — باب يُغلق فورًا من التكوين */
     const flags = await getSiteConfigFresh().catch(() => null);
     if (flags && !flags.COMMENTS_ENABLED) {
       return NextResponse.json(
@@ -96,8 +86,6 @@ export async function POST(request: Request) {
       );
     }
 
-    /* التحقق من حظر المستخدم + صلاحياته — يسبق مهلة التعليقات
-       لأن المعفاون بنيويًا يُحدَّدون من هنا */
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: { banned: true, name: true, vipPrivileges: true, isVerified: true },
@@ -118,7 +106,6 @@ export async function POST(request: Request) {
       );
     }
 
-    /* الفلترة الأخلاقية متعددة المستويات (قواعد محلية لحظية) */
     const verdict = analyzeComment(content);
 
     if (verdict.status === "REJECT") {
@@ -150,7 +137,6 @@ export async function POST(request: Request) {
       );
     }
 
-    /* الرد على تعليق أو رد: يُربط بصريًا بالتعليق الجذر (مستوى واحد مثل فيسبوك ويوتيوب) */
     let rootParentId: string | null = null;
     let replyTargetUserId: string | null = null;
     if (parentId) {
@@ -205,16 +191,52 @@ export async function POST(request: Request) {
         revalidatePath(`/article/${article.slug}`);
       } catch {}
 
+      const actorName = session.user.name ?? "قارئ";
+      const snippet = `${trimmed.slice(0, 100)}${trimmed.length > 100 ? "…" : ""}`;
+      const deepLink = `/article/${article.slug}#comment-${created.id}`;
+
       if (replyTargetUserId && replyTargetUserId !== session.user.id) {
         void dispatchNotification({
           userId: replyTargetUserId,
           type: "COMMENT_REPLY",
           title: "رد جديد على تعليقك",
-          message: `${session.user.name ?? "قارئ"} ردّ على تعليقك في مقال «${article.title}»: ${trimmed.slice(0, 100)}${trimmed.length > 100 ? "…" : ""}`,
-          link: `/article/${article.slug}#comment-${created.id}`,
+          message: `${actorName} ردّ على تعليقك في مقال «${article.title}»: ${snippet}`,
+          link: deepLink,
           pushTag: `comment-reply-${rootParentId}`,
           channels: "IN_APP_AND_PUSH",
         }).catch(() => {});
+      }
+
+      /* تنبيه بقية المشاركين في نفس سلسلة الردود (بمن فيهم صاحب التعليق الجذر إن لم يكن هو المستهدف مباشرة) */
+      if (rootParentId) {
+        void (async () => {
+          try {
+            const threadParticipants = await prisma.comment.findMany({
+              where: {
+                status: "APPROVED",
+                OR: [{ id: rootParentId }, { parentId: rootParentId }],
+                userId: { not: null },
+              },
+              select: { userId: true },
+              distinct: ["userId"],
+              take: 15,
+            });
+            for (const p of threadParticipants) {
+              if (!p.userId || p.userId === session.user.id || p.userId === replyTargetUserId) continue;
+              await dispatchNotification({
+                userId: p.userId,
+                type: "COMMENT_REPLY",
+                title: "رد جديد في نقاشٍ شاركت فيه",
+                message: `أضاف ${actorName} ردًا جديدًا في سلسلة الحوار بمقال «${article.title}»: ${snippet}`,
+                link: deepLink,
+                pushTag: `thread-reply-${rootParentId}`,
+                channels: "IN_APP_AND_PUSH",
+              }).catch(() => {});
+            }
+          } catch {
+            /* إشعارات المشاركين غير حرجة */
+          }
+        })();
       }
     }
 

@@ -1,24 +1,5 @@
-/**
- * ============================================================
- * محرك رصيد الأثر — الاقتصاد المعاير (Calibrated Points Economy)
- * ============================================================
- * مبادئ صارمة:
- * 1. كل نقطة تُوثَّق في جدول ImpactLog — لا رصيد بلا سجل شفاف.
- * 2. منع التكرار بمفتاح dedupKey فريد أو بوابات updateMany الشرطية
- *    داخل المعاملة (آمن ضد التزامن والزرع الآلي).
- * 3. السقوف اليومية تُحتسب بتوقيت القاهرة حمايةً من تربية النقاط.
- * 4. الرصيد لا ينزل تحت الصفر، والرتبة تُعاد حسابها مع كل حركة.
- * 5. عتبة «أهل الكلمة» (350) يُحتفى بها فور عبورها بإشعار وتوثيق.
- * 6. لا تُرمى أخطاء المنح لأعلى — المنظومة زينة لا تُعطّل مسارًا أساسيًا.
- *
- * الأوزان المعايرة (رصينة ومحكمة — قيمة كل نقطة تعبّر عن جهد حقيقي):
- * READ_COMPLETE +1 (مرتان يوميًا كحد أقصى) | COMMENT_APPROVED +2
- * COMMENT_LIKED +1 | COMMENT_INSPIRING +10 | COMMENT_UNFEATURED -10
- * AI_DISCUSS +1 | QUOTE_SHARE +1
- */
-
 import { prisma } from "@/lib/prisma";
-import { rankForScore } from "@/lib/ranks";
+import { AI_QUOTA_BY_RANK, rankForScore } from "@/lib/ranks";
 import { getImpactParams } from "@/lib/site-config";
 import { dispatchNotification } from "@/lib/notifications/dispatcher";
 
@@ -57,7 +38,6 @@ export type AwardResult = {
   points: number;
 };
 
-/** بداية اليوم بتوقيت القاهرة (UTC+3 صيفًا ثابتًا عمليًا هنا) */
 function startOfCairoDay(): Date {
   const now = new Date();
   const cairo = new Date(now.getTime() + 3 * 60 * 60 * 1000);
@@ -65,12 +45,32 @@ function startOfCairoDay(): Date {
   return new Date(cairo.getTime() - 3 * 60 * 60 * 1000);
 }
 
-/**
- * الاحتفال بعبور عتبة «أهل الكلمة» — يُنفَّذ مرة واحدة في عمر الحساب:
- * توثيق احتفالي في السجل + منح توثيق «النخبة الفكرية» (Impact Elite Track)
- * + إشعار جرس + بث فوري لهاتف القارئ.
- * يُستدعى بعد نجاح المعاملة فقط، وتفرّده محمي بقيد CH:{userId} الفريد.
- */
+const RANK_UNLOCK_FRAME: Record<string, string> = {
+  "محاور واعد": "مدادك الرصين",
+  "عقل رصين": "غصن أثرك",
+  "أهل الكلمة": "منارة فكرك",
+};
+
+async function celebrateIntermediateRankUp(userId: string, newRank: string, newScore: number): Promise<void> {
+  try {
+    const quota = AI_QUOTA_BY_RANK[newRank] ?? 6;
+    const unlockedFrame = RANK_UNLOCK_FRAME[newRank];
+    const frameSentence = unlockedFrame ? `، وفُتح لك إطار «${unlockedFrame}» مجانًا في إعداداتك` : "";
+    await dispatchNotification({
+      userId,
+      type: "IMPACT_POINTS_EARNED",
+      title: `ترقّيت إلى رتبة «${newRank}» ✦`,
+      message: `مبارك! بلغ رصيد أثرك ${new Intl.NumberFormat("ar-EG").format(newScore)} نقطة وارتقيت إلى رتبة «${newRank}» (${new Intl.NumberFormat("ar-EG").format(quota)} رسائل في المحاور الفكري لكل مقال${frameSentence}).`,
+      link: unlockedFrame ? "/profile?tab=settings#frames" : "/profile",
+      pushTag: `rank-up-${newRank}`,
+      metadata: { rank: newRank, impactScore: newScore },
+      channels: "IN_APP_AND_PUSH",
+    }).catch(() => {});
+  } catch {
+    /* الترقية زينة لا تعطل المسار */
+  }
+}
+
 async function celebrateEldersThreshold(userId: string): Promise<void> {
   try {
     await prisma.impactLog.create({
@@ -106,9 +106,9 @@ async function celebrateEldersThreshold(userId: string): Promise<void> {
     await dispatchNotification({
       userId,
       type: "AHL_AL_KALIMA_UNLOCKED",
-      title: "مبارك! بلغت 350 نقطة أثر وفُتحت لك قناة أهل الكلمة رسميًا ✦",
+      title: "مبارك! بلغت ٣٥٠ نقطة أثر وفُتحت لك قناة أهل الكلمة رسميًا ✦",
       message:
-        "بلغ رصيد أثرك عتبة الـ350 نقطة، ووُثّق حسابك رسميًا كعضو في «أهل الكلمة»، وفُتحت لك قناة المقترحات الخاصة — كلمتك لها وزن الآن.",
+        "بلغ رصيد أثرك عتبة الـ٣٥٠ نقطة، ووُثّق حسابك رسميًا كعضو في «أهل الكلمة»، وفُتحت لك قناة المقترحات الخاصة وإطار «منارة فكرك» — كلمتك لها وزن الآن.",
       link: "/profile",
       pushTag: "channel-unlocked",
       metadata: { threshold: 350, verificationType: "NOTABLE" },
@@ -205,13 +205,18 @@ export async function awardImpact(opts: {
       };
     }
 
-    if (result.crossedThreshold) void celebrateEldersThreshold(opts.userId);
+    const rankUp = result.rank !== before.intellectualRank && result.impactScore > before.impactScore;
+    if (result.crossedThreshold) {
+      void celebrateEldersThreshold(opts.userId);
+    } else if (rankUp) {
+      void celebrateIntermediateRankUp(opts.userId, result.rank, result.impactScore);
+    }
 
     return {
       awarded: true,
       impactScore: result.impactScore,
       rank: result.rank,
-      rankUp: result.rank !== before.intellectualRank,
+      rankUp,
       points: resolvedPoints,
     };
   } catch (err) {

@@ -10,6 +10,9 @@ const securityHeaders = [
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
   },
+  /* طلب موديل الجهاز الحقيقي وإصدار النظام من متصفحات Chromium (Client Hints) لدقة إشعارات الأمان والجلسات */
+  { key: "Accept-CH", value: "Sec-CH-UA-Model, Sec-CH-UA-Platform-Version" },
+  { key: "Critical-CH", value: "Sec-CH-UA-Model" },
 ];
 
 const nextConfig = {
