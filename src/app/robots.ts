@@ -4,7 +4,21 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://kalam-ziadamr.verc
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/api/"] },
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: [
+        "/api/",
+        "/saved",
+        "/profile",
+        "/me",
+        "/login",
+        "/auth/",
+        "/offline",
+        "/read-offline",
+        "/continue",
+      ],
+    },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

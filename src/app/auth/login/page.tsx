@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 export const metadata: Metadata = {
   title: "بوابة الوصول — كلام له لازمة",
   description: "سجّل الدخول بحساب Google أو أنشئ حسابك تلقائيًا للمشاركة في الحوار ومزامنة مكتبتك.",
+  robots: { index: false, follow: false },
 };
 
 export default async function AuthLoginPage({

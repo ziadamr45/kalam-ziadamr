@@ -14,7 +14,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticEntries: MetadataRoute.Sitemap = [
     { url: SITE_URL, changeFrequency: "daily", priority: 1 },
-    { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/contact`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${SITE_URL}/dialogue-ethics`, changeFrequency: "monthly", priority: 0.3 },
+    { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.3 },
   ];
 
   const sectionEntries: MetadataRoute.Sitemap = sectionSlugs.map((slug) => ({
@@ -28,7 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: a.shortCode ? `${SITE_URL}/a/${a.shortCode}` : `${SITE_URL}/article/${encodeURIComponent(a.slug)}`,
     lastModified: a.updatedAt,
     changeFrequency: "weekly",
-    priority: 0.8,
+    priority: 0.9,
   }));
 
   return [...staticEntries, ...sectionEntries, ...articleEntries];

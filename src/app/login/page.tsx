@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { SiteHeader } from "@/components/site-header";
-
 export const metadata: Metadata = {
   title: "بوابة الوصول — كلام له لازمة",
+  robots: { index: false, follow: false },
 };
 
 /**
