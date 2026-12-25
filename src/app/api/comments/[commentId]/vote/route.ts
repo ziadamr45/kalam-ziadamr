@@ -66,29 +66,35 @@ export async function POST(
       );
     }
 
-    const existing = await prisma.commentVote.findUnique({
-      where: { userId_commentId: { userId: session.user.id, commentId } },
-    });
+    const voteKey = { userId_commentId: { userId: session.user.id, commentId } } as const;
+    const existing = await prisma.commentVote.findUnique({ where: voteKey });
 
     let myVote: "LIKE" | "DISLIKE" | null = value;
     let notifyOwner = false;
 
     if (existing && existing.value === value) {
-      /* الضغط مجددًا على الصوت ذاته = إلغاء التصويت */
-      await prisma.commentVote.delete({ where: { id: existing.id } });
+      /* الضغط مجددًا على الصوت ذاته = إلغاء التصويت (idempotent ضد النقرات المتسابقة) */
+      await prisma.commentVote.deleteMany({ where: { id: existing.id } });
       myVote = null;
-    } else if (existing) {
-      /* بدّل الصوت إلى المعاكس */
-      await prisma.commentVote.update({ where: { id: existing.id }, data: { value } });
-      notifyOwner = value === "LIKE";
     } else {
-      await prisma.commentVote.create({
-        data: { commentId, userId: session.user.id, value },
-      });
+      try {
+        await prisma.commentVote.upsert({
+          where: voteKey,
+          create: { commentId, userId: session.user.id, value },
+          update: { value },
+        });
+      } catch (e: unknown) {
+        /* سباق تزامن P2002 عند نقرتين متطابقتين في اللحظة نفسها → تحديث آمن */
+        if ((e as { code?: string })?.code === "P2002") {
+          await prisma.commentVote.update({ where: voteKey, data: { value } });
+        } else {
+          throw e;
+        }
+      }
       notifyOwner = value === "LIKE";
     }
 
-    if (value === "LIKE" && comment.userId) {
+    if (myVote === "LIKE" && comment.userId) {
       void awardImpact({
         userId: comment.userId,
         actionType: "COMMENT_LIKED",
