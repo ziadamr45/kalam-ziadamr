@@ -154,19 +154,44 @@ export function Header({ navSections = [] }: { navSections?: NavSection[] }) {
     [],
   );
 
-  /* إخفاء تلقائي سلس عند التمرير لأسفل وإعادته عند الصعود */
+  /* إخفاء تلقائي سلس عند التمرير لأسفل وإعادته عند الصعود، مع مزامنة فورية
+     عند فتح روابط الـ hash (مثل /about#publishing-schedule) أو العودة من الخلف */
   const onScroll = useCallback(() => {
     const y = window.scrollY;
     setSolid(y > 24);
+    if (y <= 24) {
+      setHidden(false);
+      lastY.current = y;
+      return;
+    }
     if (Math.abs(y - lastY.current) < 8) return;
     setHidden(y > lastY.current && y > 140);
     lastY.current = y;
   }, []);
 
   useEffect(() => {
+    const syncHeaderBg = () => {
+      const y = window.scrollY;
+      setSolid(y > 24);
+      setHidden(false);
+      lastY.current = y;
+    };
+
+    syncHeaderBg();
+    const raf = requestAnimationFrame(syncHeaderBg);
+    const t = window.setTimeout(syncHeaderBg, 160);
+
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [onScroll]);
+    window.addEventListener("hashchange", syncHeaderBg);
+    window.addEventListener("pageshow", syncHeaderBg);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("hashchange", syncHeaderBg);
+      window.removeEventListener("pageshow", syncHeaderBg);
+    };
+  }, [onScroll, pathname]);
 
   /* وضع الغمر + إغلاق الدرج بمفتاح Escape */
   useEffect(() => {
@@ -291,7 +316,7 @@ export function Header({ navSections = [] }: { navSections?: NavSection[] }) {
           hidden && !drawerOpen ? "-translate-y-full" : "translate-y-0"
         } ${solid ? "shadow-soft backdrop-blur-md" : ""}`}
         style={{
-          background: solid || drawerOpen ? "color-mix(in srgb, var(--bg) 88%, transparent)" : "transparent",
+          background: solid || drawerOpen ? "color-mix(in srgb, var(--bg) 94%, transparent)" : "transparent",
           borderBottom: solid || drawerOpen ? "1px solid var(--border)" : "1px solid transparent",
         }}
       >
@@ -308,7 +333,7 @@ export function Header({ navSections = [] }: { navSections?: NavSection[] }) {
             </span>
           </Link>
 
-          {/* تنقل سطح المكتب — تمييز موحد المقاس للصفحة النشطة فقط، وحالة هادئة لفتح قائمة الأقسام */}
+          {/* تنقل سطح المكتب */}
           <nav className="hidden items-center gap-1 text-sm md:flex">
             <Link
               href="/"
