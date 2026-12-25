@@ -35,8 +35,11 @@ const STATIC_SHORTCUTS: Shortcut[] = [
 
 /* ============================ شاشات التثبيت ============================ */
 /* صور المعاينة في نافذة التثبيت (Rich Install UI) — ملتقطة من المنصة الحقيقية
-   بثلاثة مقاسات: تليفون 1170×2532، تابلت 1640×2360، كمبيوتر 1920×1080،
-   في الوضعين الساطع والداكن.
+   في الوضعين الساطع والداكن:
+   - التليفون: 1170×2532 من حالة الزائر (التقاط 3× حاد).
+   - التابلت: 820×1180 والكمبيوتر: 1920×1080 من حالة عضو مسجَّل (الأفاتار في
+     الهيدر بدل زر الدخول) — الالتقاط بدقة 1× لأن أداة المتصفح لا تتيح
+     deviceScaleFactor.
    كروم يفرض شرطين: كل صور form_factor الواحد بنفس نسبة الأبعاد، وصور narrow
    للجوال و wide لسطح المكتب. لذلك يختار الخادم طقم الصور حسب نوع الجهاز من
    User-Agent، ويختار الوضع من كوكي kalam_theme نفسه الذي تختار به الأيقونات. */
@@ -53,11 +56,11 @@ const SCREEN_PAGES = [
 
 const SCREEN_SETS: Record<DeviceClass, { prefix: string; sizes: string; formFactor: "narrow" | "wide" }> = {
   phone: { prefix: "phone", sizes: "1170x2532", formFactor: "narrow" },
-  tablet: { prefix: "tablet", sizes: "1640x2360", formFactor: "narrow" },
-  desktop: { prefix: "desktop", sizes: "1920x1080", formFactor: "wide" },
+  tablet: { prefix: "acct-tablet", sizes: "820x1180", formFactor: "narrow" },
+  desktop: { prefix: "acct-desktop", sizes: "1920x1080", formFactor: "wide" },
 };
 
-const SCREEN_VERSION = 3;
+const SCREEN_VERSION = 4;
 
 function deviceFromUserAgent(ua: string): DeviceClass {
   const s = ua.toLowerCase();
