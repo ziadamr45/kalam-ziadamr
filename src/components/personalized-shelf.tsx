@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { formatReadingTime } from "@/lib/readingTime";
 
 export type PersonalizedArticleItem = {
@@ -14,8 +15,63 @@ export type PersonalizedArticleItem = {
   section: { name: string; slug: string } | null;
 };
 
-export function PersonalizedShelf({ articles }: { articles: PersonalizedArticleItem[] }) {
+const CACHE_TTL_MS = 5 * 60 * 1000;
+let shelfCache: { userId: string; articles: PersonalizedArticleItem[]; fetchedAt: number } | null = null;
+
+export function PersonalizedShelf({ articles: initialArticles }: { articles?: PersonalizedArticleItem[] }) {
+  const { data: session, status } = useSession();
+  const userId = session?.user?.id ?? null;
+
+  const [articles, setArticles] = useState<PersonalizedArticleItem[]>(() => {
+    if (initialArticles) return initialArticles;
+    if (
+      userId &&
+      shelfCache &&
+      shelfCache.userId === userId &&
+      Date.now() - shelfCache.fetchedAt < CACHE_TTL_MS
+    ) {
+      return shelfCache.articles;
+    }
+    return [];
+  });
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialArticles) {
+      setArticles(initialArticles);
+      return;
+    }
+    if (status === "unauthenticated") {
+      shelfCache = null;
+      setArticles([]);
+      return;
+    }
+    if (status !== "authenticated" || !userId) return;
+
+    if (
+      shelfCache &&
+      shelfCache.userId === userId &&
+      Date.now() - shelfCache.fetchedAt < CACHE_TTL_MS
+    ) {
+      setArticles(shelfCache.articles);
+      return;
+    }
+
+    let cancelled = false;
+    fetch("/api/personalized", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { articles?: PersonalizedArticleItem[] } | null) => {
+        if (cancelled || !data?.articles) return;
+        shelfCache = { userId, articles: data.articles, fetchedAt: Date.now() };
+        setArticles(data.articles);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialArticles, status, userId]);
+
   if (articles.length === 0) return null;
 
   return (

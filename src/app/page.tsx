@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { Suspense, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import { auth } from "@/lib/auth";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ArticleCard } from "@/components/article-card";
 import { PersonalizedShelf } from "@/components/personalized-shelf";
 import { FirstVisitHint } from "@/components/first-visit-hint";
-import { getLatestArticles, getActiveSections, getPersonalizedArticles } from "@/lib/db-queries";
+import { getLatestArticles, getActiveSections } from "@/lib/db-queries";
 import { getSiteConfig } from "@/lib/site-config";
 import { SECTIONS } from "@/lib/sections";
 import PushPromptCapsule from "@/components/push-prompt-capsule";
@@ -32,30 +31,6 @@ const PHILOSOPHY = [
     body: "مقالات تمرّ عبر قائمة فحص أخلاقي وشرعي صارمة قبل النشر.. إن لم يكن لها لازمة، فهي ليست منّا.",
   },
 ];
-
-/** يتدفق بشكل مستقل عبر Suspense حتى لا يؤخر فتح الصفحة الرئيسية للمستخدمين */
-async function PersonalizedShelfStream() {
-  const session = await auth().catch(() => null);
-  const userId = session?.user?.id ?? null;
-  if (!userId) return null;
-
-  const personalized = await getPersonalizedArticles(userId);
-  if (personalized.length === 0) return null;
-
-  return (
-    <PersonalizedShelf
-      articles={personalized.map((a) => ({
-        id: a.id,
-        slug: a.slug,
-        title: a.title,
-        summary: a.summary,
-        readingTimeSec: a.readingTimeSec,
-        reason: a.reason,
-        section: a.section ? { name: a.section.name, slug: a.section.slug } : null,
-      }))}
-    />
-  );
-}
 
 export default async function HomePage() {
   const [articles, dbSections, cfg] = await Promise.all([
@@ -206,9 +181,7 @@ export default async function HomePage() {
           )}
         </section>
 
-        <Suspense fallback={null}>
-          <PersonalizedShelfStream />
-        </Suspense>
+        <PersonalizedShelf />
 
         <section className="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
           <h2 className="font-ui mb-8 text-2xl font-bold" style={{ color: "var(--ink)" }}>
