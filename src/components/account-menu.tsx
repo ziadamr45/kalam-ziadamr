@@ -35,6 +35,8 @@ export function AccountMenu() {
   const [cached, setCached] = useState<CachedAvatar | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const sessionFrame = (session?.user as { avatarFrame?: string | null } | undefined)?.avatarFrame ?? null;
+
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(AVATAR_CACHE_KEY);
@@ -48,8 +50,12 @@ export function AccountMenu() {
         name: session.user.name ?? null,
         image: session.user.image ?? null,
         email: session.user.email ?? null,
+        avatarFrame: sessionFrame,
       };
-      setCached((prev) => ({ ...base, avatarFrame: prev?.avatarFrame ?? null }));
+      setCached((prev) => ({
+        ...base,
+        avatarFrame: sessionFrame ?? prev?.avatarFrame ?? null,
+      }));
       fetch("/api/profile", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
@@ -64,7 +70,7 @@ export function AccountMenu() {
             name: p?.customName || p?.name || base.name,
             image: p?.customImage || p?.image || base.image,
             email: base.email,
-            avatarFrame: p?.avatarFrame ?? null,
+            avatarFrame: p?.avatarFrame ?? sessionFrame ?? null,
           };
           setCached(next);
           try {
@@ -82,7 +88,7 @@ export function AccountMenu() {
         window.localStorage.removeItem(AVATAR_CACHE_KEY);
       } catch {}
     }
-  }, [status, session?.user, pathname]);
+  }, [status, session?.user, sessionFrame, pathname]);
 
   useEffect(() => {
     if (!open) {
@@ -96,7 +102,7 @@ export function AccountMenu() {
     return () => document.removeEventListener("mousedown", onClick);
   }, [open]);
 
-  if (status === "loading" && !cached) {
+  if (status === "loading" && !cached && !session?.user) {
     return (
       <span
         data-tour="account-avatar"
@@ -107,7 +113,7 @@ export function AccountMenu() {
     );
   }
 
-  if (status === "unauthenticated" || (!session?.user && !cached)) {
+  if (status === "unauthenticated" && !session?.user) {
     return (
       <Link
         href={`/auth/login?callback=${encodeURIComponent(pathname || "/")}`}
@@ -122,8 +128,13 @@ export function AccountMenu() {
     );
   }
 
-  const u = cached ?? session?.user ?? {};
-  const frame = getAvatarFrameMeta((u as CachedAvatar).avatarFrame);
+  const u: CachedAvatar = {
+    name: cached?.name ?? session?.user?.name ?? null,
+    image: cached?.image ?? session?.user?.image ?? null,
+    email: cached?.email ?? session?.user?.email ?? null,
+    avatarFrame: sessionFrame ?? cached?.avatarFrame ?? null,
+  };
+  const frame = getAvatarFrameMeta(u.avatarFrame);
   const hasCustomFrame = frame.id !== "none";
 
   return (
