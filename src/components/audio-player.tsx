@@ -100,6 +100,7 @@ export function AudioPlayer({
   const [sessionActive, setSessionActive] = useState(false);
   const [inlineInView, setInlineInView] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
+  const [scrollingWhilePaused, setScrollingWhilePaused] = useState(false);
   const inlinePlayerRef = useRef<HTMLDivElement | null>(null);
   const [mobileToolbarHeight, setMobileToolbarHeight] = useState(68);
   const miniPlayerRef = useRef<HTMLDivElement | null>(null);
@@ -111,6 +112,28 @@ export function AudioPlayer({
   const allowScrollOnSeekRef = useRef(false);
 
   const miniVisible = sessionActive && !inlineInView;
+
+  /* تهدئة المشغل العائم بالشفافية عند إيقاف الصوت والتمرير لتجنّب الزحمة البصرية */
+  useEffect(() => {
+    if (!miniVisible || playing) {
+      setScrollingWhilePaused(false);
+      return;
+    }
+    let timer: number | null = null;
+    const onScroll = () => {
+      setScrollingWhilePaused(true);
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        timer = null;
+        setScrollingWhilePaused(false);
+      }, 900);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [miniVisible, playing]);
 
   useEffect(() => {
     window.dispatchEvent(
@@ -1005,15 +1028,19 @@ export function AudioPlayer({
           <div dir="ltr" className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-32">
             <div style={{ paddingBottom: isMobile ? `${mobileToolbarHeight}px` : undefined }} className="flex justify-start sm:pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pl-[calc(1.5rem+env(safe-area-inset-left))] lg:pl-[max(1.5rem,calc(50%-30.5rem))]">
               <div
-                className={`pointer-events-auto flex w-full items-center gap-1 border-t border-(--border) px-2 py-1 backdrop-blur-lg transition-all duration-300 max-sm:shadow-none sm:w-auto sm:gap-2.5 sm:rounded-full sm:border sm:border-(--border) sm:px-0 sm:py-2 sm:pl-2 sm:pr-3.5 sm:shadow-soft`}
+                className={`pointer-events-auto flex w-full items-center gap-1 border-t border-(--border) px-2 py-1 transition-all duration-300 hover:opacity-100 focus-within:opacity-100 active:opacity-100 max-sm:shadow-none sm:w-auto sm:gap-2.5 sm:rounded-full sm:border sm:border-(--border) sm:px-0 sm:py-2 sm:pl-2 sm:pr-3.5 sm:shadow-soft ${
+                  playing
+                    ? "opacity-100 backdrop-blur-lg"
+                    : scrollingWhilePaused
+                      ? "opacity-30 backdrop-blur-xs"
+                      : "opacity-50 backdrop-blur-sm"
+                }`}
                 style={{
-                  background: isMobile
-                    ? playing
+                  background: playing
+                    ? isMobile
                       ? "color-mix(in srgb, var(--bg) 88%, transparent)"
-                      : "color-mix(in srgb, var(--bg) 95%, transparent)"
-                    : playing
-                      ? "color-mix(in srgb, var(--bg) 80%, transparent)"
-                      : "color-mix(in srgb, var(--bg) 90%, transparent)",
+                      : "color-mix(in srgb, var(--bg) 82%, transparent)"
+                    : "color-mix(in srgb, var(--bg) 62%, transparent)",
                   color: "var(--ink)",
                 }}
                 ref={miniPlayerRef}
