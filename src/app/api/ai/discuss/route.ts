@@ -534,7 +534,7 @@ function formatReaderContext(opts: {
   const activePrivs: string[] = [];
   if (reader.vipPrivileges && typeof reader.vipPrivileges === "object") {
     for (const [key, label] of Object.entries(VIP_PRIV_LABELS)) {
-      if (hasPrivilege(reader.vipPrivileges, key as keyof typeof VIP_PRIV_LABELS)) {
+      if (hasPrivilege(reader.vipPrivileges, key as Parameters<typeof hasPrivilege>[1])) {
         activePrivs.push(label);
       }
     }
