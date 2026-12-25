@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "عن المنصة",
   description: "فلسفة «كلام له لازمة» ومعايير النشر الصارمة ومواعيد النشر الهادئة قبل أن يرى أي مقال النور.",
@@ -21,30 +23,48 @@ const CHECKLIST = [
   "هل تستحق هذه الكلمات أن تكون «لازمة» يرجع إليها القارئ؟",
 ];
 
-const SCHEDULE_SLOTS = [
-  {
-    day: "الإثنين",
-    note: "بداية الأسبوع",
-    section: "قسم «موازين»",
-    desc: "نزِن القرارات والقيم والأفكار بعينٍ صافية وميزانٍ رصين.",
-    time: "٩:٠٠ م شتاءً · ١٠:٠٠ م صيفًا",
-    zone: "بتوقيت القاهرة",
-    accent: "#5b6b8c",
-    icon: "⚖️",
-  },
-  {
-    day: "الخميس",
-    note: "ليلة الجمعة",
-    section: "قسم «الإسلام والحياة»",
-    desc: "من هدي الإسلام نرى الحياة بميزانٍ من رحمةٍ وعدلٍ وقيم.",
-    time: "٩:٠٠ م شتاءً · ١٠:٠٠ م صيفًا",
-    zone: "بتوقيت القاهرة",
-    accent: "#3d7a6a",
-    icon: "💡",
-  },
-];
+function getCairoPublishTimeLabel(): string {
+  try {
+    const now = new Date();
+    const utc19 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 19, 0, 0));
+    const formatted = new Intl.DateTimeFormat("ar-EG", {
+      timeZone: "Africa/Cairo",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }).format(utc19);
+    return `الساعة ${formatted}`;
+  } catch {
+    return "الساعة ٩:٠٠ م";
+  }
+}
 
 export default function AboutPage() {
+  const publishTimeLabel = getCairoPublishTimeLabel();
+
+  const SCHEDULE_SLOTS = [
+    {
+      day: "الإثنين",
+      note: "بداية الأسبوع",
+      section: "قسم «موازين»",
+      desc: "نزِن القرارات والقيم والأفكار بعينٍ صافية وميزانٍ رصين.",
+      time: publishTimeLabel,
+      zone: "بتوقيت القاهرة",
+      accent: "#5b6b8c",
+      icon: "⚖️",
+    },
+    {
+      day: "الخميس",
+      note: "ليلة الجمعة",
+      section: "قسم «الإسلام والحياة»",
+      desc: "من هدي الإسلام نرى الحياة بميزانٍ من رحمةٍ وعدلٍ وقيم.",
+      time: publishTimeLabel,
+      zone: "بتوقيت القاهرة",
+      accent: "#3d7a6a",
+      icon: "💡",
+    },
+  ];
+
   return (
     <>
       <SiteHeader />
