@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { getActiveSections } from "@/lib/db-queries";
 
 export const revalidate = 3600;
 
@@ -40,33 +41,61 @@ function getCairoPublishTimeLabel(): string {
   }
 }
 
-export default function AboutPage() {
-  const publishTimeLabel = getCairoPublishTimeLabel();
+const SCHEDULE_CADENCE: {
+  day: string;
+  note: string;
+  matchSlugs: string[];
+  matchNames: string[];
+  fallbackName: string;
+  fallbackSlug: string;
+  fallbackDesc: string;
+  fallbackAccent: string;
+  fallbackIcon: string;
+}[] = [
+  {
+    day: "الإثنين",
+    note: "بداية الأسبوع",
+    matchSlugs: ["موازين", "mawazeen"],
+    matchNames: ["موازين"],
+    fallbackName: "موازين",
+    fallbackSlug: "موازين",
+    fallbackDesc: "نزِن القرارات والقيم والأفكار بعينٍ صافية وميزانٍ رصين.",
+    fallbackAccent: "#5b6b8c",
+    fallbackIcon: "⚖️",
+  },
+  {
+    day: "الخميس",
+    note: "ليلة الجمعة",
+    matchSlugs: ["الإسلام-والحياة", "islam-and-life"],
+    matchNames: ["الإسلام والحياة"],
+    fallbackName: "الإسلام والحياة",
+    fallbackSlug: "الإسلام-والحياة",
+    fallbackDesc: "من هدي الإسلام نرى الحياة بميزانٍ من رحمةٍ وعدلٍ وقيم.",
+    fallbackAccent: "#3d7a6a",
+    fallbackIcon: "💡",
+  },
+];
 
-  const SCHEDULE_SLOTS = [
-    {
-      day: "الإثنين",
-      note: "بداية الأسبوع",
-      section: "موازين",
-      href: "/section/موازين",
-      desc: "نزِن القرارات والقيم والأفكار بعينٍ صافية وميزانٍ رصين.",
+export default async function AboutPage() {
+  const publishTimeLabel = getCairoPublishTimeLabel();
+  const dbSections = await getActiveSections().catch(() => []);
+
+  const SCHEDULE_SLOTS = SCHEDULE_CADENCE.map((slot) => {
+    const matched = dbSections.find(
+      (s) => slot.matchSlugs.includes(s.slug) || slot.matchNames.includes(s.name),
+    );
+    return {
+      day: slot.day,
+      note: slot.note,
+      section: matched?.name ?? slot.fallbackName,
+      href: `/section/${matched?.slug ?? slot.fallbackSlug}`,
+      desc: matched?.description || slot.fallbackDesc,
       time: publishTimeLabel,
       zone: "بتوقيت القاهرة",
-      accent: "#5b6b8c",
-      icon: "⚖️",
-    },
-    {
-      day: "الخميس",
-      note: "ليلة الجمعة",
-      section: "الإسلام والحياة",
-      href: "/section/الإسلام-والحياة",
-      desc: "من هدي الإسلام نرى الحياة بميزانٍ من رحمةٍ وعدلٍ وقيم.",
-      time: publishTimeLabel,
-      zone: "بتوقيت القاهرة",
-      accent: "#3d7a6a",
-      icon: "💡",
-    },
-  ];
+      accent: matched?.color || slot.fallbackAccent,
+      icon: matched?.icon || slot.fallbackIcon,
+    };
+  });
 
   return (
     <>
