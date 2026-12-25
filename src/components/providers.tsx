@@ -1,7 +1,7 @@
 "use client";
 
 import type { Session } from "next-auth";
-import { SessionProvider, signOut } from "next-auth/react";
+import { SessionProvider, signOut, useSession } from "next-auth/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { OnboardingExperience } from "@/components/onboarding-experience";
 import { DialogProvider } from "@/components/ui/dialogs";
@@ -128,7 +128,7 @@ function ServiceWorkerRegistrar() {
   return null;
 }
 
-/* ===================== حارس إبطال الجلسة عن بُعد ===================== */
+/* ===================== حارس إبطال ومزامنة الجلسة ===================== */
 
 const WAS_LOGGED_IN_KEY = "kalam_was_logged_in";
 const AVATAR_CACHE_KEY = "kalam_avatar_cache";
@@ -146,11 +146,23 @@ export function consumeSessionEndedFlag(): boolean {
 }
 
 function SessionRevocationWatcher() {
+  const { data: session, status, update } = useSession();
   const terminating = useRef(false);
+  const syncing = useRef(false);
+  const statusRef = useRef(status);
+  const sessionRef = useRef(session);
+  const updateRef = useRef(update);
+
+  useEffect(() => {
+    statusRef.current = status;
+    sessionRef.current = session;
+    updateRef.current = update;
+  }, [status, session, update]);
 
   useEffect(() => {
     let cancelled = false;
     let resumeTimer: ReturnType<typeof setTimeout> | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     /** البروتوكول الكامل — يُنفَّذ مرة واحدة للحياة في الصفحة */
     const terminateSession = async (showNotice: boolean): Promise<void> => {
@@ -174,15 +186,32 @@ function SessionRevocationWatcher() {
       if (!cancelled) window.location.replace("/");
     };
 
-    const check = async (): Promise<void> => {
+    const syncClientSession = async (): Promise<void> => {
+      if (syncing.current || cancelled) return;
+      syncing.current = true;
+      try {
+        await updateRef.current();
+      } catch {
+      } finally {
+        syncing.current = false;
+      }
+    };
+
+    const check = async (allowRetry = false): Promise<void> => {
       if (terminating.current) return;
       if (typeof navigator !== "undefined" && navigator.onLine === false) return;
       try {
         const res = await fetch("/api/auth/session", { cache: "no-store" });
-        if (!res.ok) return; // خطأ شبكة/خادم مؤقت — لا يُعتبر إبطالًا
+        if (!res.ok) {
+          if (allowRetry && !cancelled) {
+            if (retryTimer) clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => void check(false), 2000);
+          }
+          return; // خطأ شبكة/خادم مؤقت — لا يُعتبر إبطالًا
+        }
         const data = (await res.json()) as {
           deviceRevoked?: boolean;
-          user?: { email?: string | null } | null;
+          user?: { id?: string | null; email?: string | null } | null;
           expires?: string;
         } | null;
         if (cancelled) return;
@@ -193,39 +222,66 @@ function SessionRevocationWatcher() {
           return;
         }
 
-        const hasUser = Boolean(data?.user && (data.user.email || data.expires));
+        const hasUser = Boolean(data?.user && (data.user.id || data.user.email || data.expires));
         try {
           if (hasUser) {
             /* جلسة حية — يُختم مؤشر الدخول للاستيقاظ عليه لاحقًا */
             window.localStorage.setItem(WAS_LOGGED_IN_KEY, "1");
+            /* شفاء ذاتي: إذا كانت حالة SessionProvider على العميل متعثرة
+               (مثلًا بعد استئناف PWA من الخلفية لحظة انقطاع الشبكة) نعيد
+               مزامنتها فورًا لتعود التعليقات والمحاور والهيدر متطابقة */
+            if (
+              statusRef.current !== "authenticated" ||
+              !sessionRef.current?.user?.id
+            ) {
+              void syncClientSession();
+            }
           } else if (window.localStorage.getItem(WAS_LOGGED_IN_KEY) === "1") {
-            /* جلسة انتهت أو خرج المستخدم — تنظيف صامت بلا رسالة إبطال */
+            /* جلسة انتهت أو خرج المستخدم — تنظيف صامت ومزامنة العميل */
             window.localStorage.removeItem(WAS_LOGGED_IN_KEY);
+            window.localStorage.removeItem(AVATAR_CACHE_KEY);
+            if (statusRef.current === "authenticated") {
+              void syncClientSession();
+            }
           }
         } catch {}
       } catch {
-        /* شبكة متقطعة — تُعاد المحاولة في الدورة التالية */
+        /* شبكة متقطعة عند الاستيقاظ من الخلفية — إعادة محاولة واحدة سريعة */
+        if (allowRetry && !cancelled) {
+          if (retryTimer) clearTimeout(retryTimer);
+          retryTimer = setTimeout(() => void check(false), 2000);
+        }
       }
     };
 
     /* عند عودة PWA من الخلفية: تأخير قصير لالتقاط الشبكة قبل الفحص
-       بدل وميض الخروج الوهمي الذي سببه refetchOnWindowFocus الفوري */
+       مع إعادة محاولة واحدة لو الشبكة لسه بتستيقظ */
     const onVisibility = () => {
       if (document.visibilityState !== "visible") return;
       if (resumeTimer) clearTimeout(resumeTimer);
       resumeTimer = setTimeout(() => {
-        void check();
-      }, 1500);
+        void check(true);
+      }, 600);
     };
 
-    void check();
-    const timer = setInterval(check, 30_000);
+    const onOnline = () => {
+      if (resumeTimer) clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => {
+        void check(true);
+      }, 400);
+    };
+
+    void check(true);
+    const timer = setInterval(() => void check(false), 30_000);
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", onOnline);
     return () => {
       cancelled = true;
       if (resumeTimer) clearTimeout(resumeTimer);
+      if (retryTimer) clearTimeout(retryTimer);
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", onOnline);
     };
   }, []);
   return null;
@@ -314,7 +370,7 @@ export function Providers({
           <AuthGateOverlay />
           {/* التوست اللحظي للإشعارات الواردة أثناء التصفح (SSE) */}
           <NotificationToasts />
-          {/* حارس إبطال الجلسة عن بُعد — مسح صارم للكوكيز يكسر حلقة التحديث */}
+          {/* حارس إبطال ومزامنة الجلسة — شفاء ذاتي عند استئناف التطبيق من الخلفية */}
           <SessionRevocationWatcher />
           {/* تنبيه انتهاء الجلسة بعد الإبطال الفعلي */}
           <SessionEndedToast />

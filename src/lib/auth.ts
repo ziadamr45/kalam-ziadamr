@@ -216,6 +216,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       try {
         if (session.user && token.uid) {
+          /* تثبيت المعرف وبصمة الجهاز من الـJWT فورًا قبل استعلام القاعدة
+             حتى لا يُجرَّد المستخدم من هويته عند بطء لحظي في Neon */
+          session.user.id = String(token.uid);
+          if (typeof token.dvh === "string" && token.dvh) {
+            session.user.deviceHash = token.dvh;
+          }
+
           /* بوابة إبطال الجلسة عن بُعد: جلسة تحمل بصمة جهاز (dvh) لا
              تجد سجلها في UserDevice = جهاز أُخرج من صفحة الملف —
              تُجرد الجلسة من هويتها فورًا فتتصرف كلها المنصة كزائر،
@@ -236,12 +243,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             }
           }
 
-          session.user.id = String(token.uid);
-          /* بصمة جهاز هذه الجلسة تصل للعميل — لوحة الأجهزة تعتمدها
-             أولًا في تمييز «الجهاز الحالي» وبصمة الطلب احتياطًا */
-          if (typeof token.dvh === "string" && token.dvh) {
-            session.user.deviceHash = token.dvh;
-          }
           /* الهوية المعروضة حيًا من قاعدة البيانات:
              الاسم المخصص والصورة الشخصية والإطار أولًا ثم بيانات Google الأصلية —
              فيتكيف الهيدر والقوائم فورًا دون وميض أو انتظار /api/profile */
