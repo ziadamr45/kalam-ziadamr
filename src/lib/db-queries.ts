@@ -90,6 +90,23 @@ export const getArticleBySlug = cache(async (
   );
 });
 
+/**
+ * المسار القصير /a/<code> — رمز ASCII قصير يدل على مقال منشور.
+ * السلَج العربي يبقى هو العنوان الأساسي والـcanonical، وهذا مجرد تحويل إليه.
+ * يعيد السلَج أو null إن لم يوجد رمز مطابق لمقال منشور.
+ */
+export async function getPublishedSlugByShortCode(code: string): Promise<string | null> {
+  const normalized = (code ?? "").trim().toLowerCase();
+  if (!normalized) return null;
+  const row = await withDbRetry(() =>
+    prisma.article.findFirst({
+      where: { shortCode: normalized, ...publishedWhere },
+      select: { slug: true },
+    }),
+  );
+  return row?.slug ?? null;
+}
+
 /** Routing must distinguish a database failure from a missing/retired section. */
 export const getRoutingSections = cache(async () =>
   withDbRetry(() => prisma.section.findMany({
