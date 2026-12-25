@@ -124,9 +124,65 @@ function MiniMarkdown({ text, onNavigate }: { text: string; onNavigate?: () => v
   let tableRows: string[][] = [];
 
   const renderLinksAndText = (chunk: string, keyPrefix: string): React.ReactNode[] => {
-    const pattern = /(\[[^\]]+\]\((?:https?:\/\/|mailto:)[^\s)]+\)|https?:\/\/[^\s<>()]+|mailto:[^\s<>()]+)/g;
+    const pattern = /(\[\[(?:مقال|قسم)\|[^|\]]+\|[^\]]+\]\]|\[[^\]]+\]\((?:https?:\/\/|mailto:)[^\s)]+\)|https?:\/\/[^\s<>()]+|mailto:[^\s<>()]+)/g;
     const parts = chunk.split(pattern);
     return parts.filter(Boolean).map((part, idx) => {
+      const inlineArt = part.match(/^\[\[مقال\|([^|\]]+)\|([^\]]+)\]\]$/);
+      if (inlineArt) {
+        const slug = inlineArt[1].trim();
+        const title = inlineArt[2].trim();
+        return (
+          <Link
+            key={`${keyPrefix}-iart-${idx}`}
+            href={`/article/${encodeURIComponent(slug)}`}
+            prefetch={true}
+            onClick={(e) => {
+              e.stopPropagation();
+              onNavigate?.();
+            }}
+            className="mx-0.5 inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 align-baseline text-[12px] font-bold transition-colors hover:border-(--accent) hover:bg-(--accent-soft)"
+            style={{
+              color: "var(--accent-strong)",
+              borderColor: "color-mix(in srgb, var(--accent) 40%, var(--border))",
+              background: "var(--surface)",
+            }}
+          >
+            <span className="truncate">«{title}»</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
+              <path d="M19 12H5" />
+              <path d="m11 6-6 6 6 6" />
+            </svg>
+          </Link>
+        );
+      }
+      const inlineSec = part.match(/^\[\[قسم\|([^|\]]+)\|([^\]]+)\]\]$/);
+      if (inlineSec) {
+        const slug = inlineSec[1].trim();
+        const name = inlineSec[2].trim();
+        return (
+          <Link
+            key={`${keyPrefix}-isec-${idx}`}
+            href={`/section/${encodeURIComponent(slug)}`}
+            prefetch={true}
+            onClick={(e) => {
+              e.stopPropagation();
+              onNavigate?.();
+            }}
+            className="mx-0.5 inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 align-baseline text-[12px] font-bold transition-colors hover:border-(--accent) hover:bg-(--accent-soft)"
+            style={{
+              color: "var(--accent-strong)",
+              borderColor: "color-mix(in srgb, var(--accent) 40%, var(--border))",
+              background: "var(--surface)",
+            }}
+          >
+            <span className="truncate">قسم «{name}»</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
+              <path d="M19 12H5" />
+              <path d="m11 6-6 6 6 6" />
+            </svg>
+          </Link>
+        );
+      }
       const mdMatch = part.match(/^\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)$/);
       if (mdMatch) {
         const [, label, href] = mdMatch;
@@ -300,8 +356,8 @@ function MiniMarkdown({ text, onNavigate }: { text: string; onNavigate?: () => v
 
   for (const raw of lines) {
     const line = raw.trimEnd();
-    const articleCard = line.trim().match(/^\[\[مقال\|([^|\]]+)\|([^\]]+)\]\]$/);
-    const sectionCard = line.trim().match(/^\[\[قسم\|([^|\]]+)\|([^\]]+)\]\]$/);
+    const articleCard = line.trim().match(/^(?:[-*•]\s+|\d+[.)]\s+)?(?:\*\*)?\[\[مقال\|([^|\]]+)\|([^\]]+)\]\](?:\*\*)?[.,،؛:!?؟]*$/);
+    const sectionCard = line.trim().match(/^(?:[-*•]\s+|\d+[.)]\s+)?(?:\*\*)?\[\[قسم\|([^|\]]+)\|([^\]]+)\]\](?:\*\*)?[.,،؛:!?؟]*$/);
     const heading = line.match(/^(#{1,3})\s+(.*)$/);
     const quote = line.match(/^>\s?(.*)$/);
     const bullet = line.match(/^\s*[-*•]\s+(.*)$/);

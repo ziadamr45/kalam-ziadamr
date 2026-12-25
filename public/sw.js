@@ -4,8 +4,8 @@
    الأصول الثابتة كاش أولًا. القراءة دون اتصال عبر IndexedDB.
    ============================================================ */
 
-/* رفع الإصدار: منع إرجاع undefined من respondWith وتفادي خطأ TypeError: network error */
-const CACHE_VERSION = "kalam-v14";
+/* رفع الإصدار: تفريغ كاش الصفحات القديمة بعد تحديث عناوين المقالات والروابط القصيرة */
+const CACHE_VERSION = "kalam-v15";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = "kalam-prefs";
