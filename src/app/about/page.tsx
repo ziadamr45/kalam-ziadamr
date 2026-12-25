@@ -78,7 +78,7 @@ const SCHEDULE_CADENCE: {
 
 export default async function AboutPage() {
   const publishTimeLabel = getCairoPublishTimeLabel();
-  const dbSections = await getActiveSections().catch(() => []);
+  const dbSections = (await getActiveSections().catch(() => [])) ?? [];
 
   const SCHEDULE_SLOTS = SCHEDULE_CADENCE.map((slot) => {
     const matched = dbSections.find(
