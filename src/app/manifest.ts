@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -33,76 +33,62 @@ const STATIC_SHORTCUTS: Shortcut[] = [
   },
 ];
 
-const SCREENSHOTS: MetadataRoute.Manifest["screenshots"] = [
-  {
-    src: "/screenshots/mobile-home.png?v=2",
-    sizes: "1080x2400",
+/* ============================ شاشات التثبيت ============================ */
+/* صور المعاينة في نافذة التثبيت (Rich Install UI) — ملتقطة من المنصة الحقيقية
+   بثلاثة مقاسات: تليفون 1170×2532، تابلت 1640×2360، كمبيوتر 1920×1080،
+   في الوضعين الساطع والداكن.
+   كروم يفرض شرطين: كل صور form_factor الواحد بنفس نسبة الأبعاد، وصور narrow
+   للجوال و wide لسطح المكتب. لذلك يختار الخادم طقم الصور حسب نوع الجهاز من
+   User-Agent، ويختار الوضع من كوكي kalam_theme نفسه الذي تختار به الأيقونات. */
+
+type DeviceClass = "phone" | "tablet" | "desktop";
+
+const SCREEN_PAGES = [
+  { key: "home", label: "الواجهة الرئيسية — شعار المنصة وأحدث المقالات والأقسام" },
+  { key: "article", label: "صفحة المقال — تشكيل حرفي متقن ومشغل تلاوة صوتي متزامن" },
+  { key: "section", label: "صفحة القسم — مقالات مرتبة من الأحدث" },
+  { key: "search", label: "البحث الفكري — نتائج فورية مع تظليل الكلمة" },
+  { key: "about", label: "عن المنصة — الفكرة والمنهج" },
+] as const;
+
+const SCREEN_SETS: Record<DeviceClass, { prefix: string; sizes: string; formFactor: "narrow" | "wide" }> = {
+  phone: { prefix: "phone", sizes: "1170x2532", formFactor: "narrow" },
+  tablet: { prefix: "tablet", sizes: "1640x2360", formFactor: "narrow" },
+  desktop: { prefix: "desktop", sizes: "1920x1080", formFactor: "wide" },
+};
+
+const SCREEN_VERSION = 3;
+
+function deviceFromUserAgent(ua: string): DeviceClass {
+  const s = ua.toLowerCase();
+  if (!s) return "desktop";
+  if (/ipad|tablet|playbook|silk/.test(s)) return "tablet";
+  if (s.includes("android") && !s.includes("mobile")) return "tablet";
+  if (s.includes("macintosh") && s.includes("mobile")) return "tablet";
+  if (/mobi|iphone|ipod|android|windows phone/.test(s)) return "phone";
+  return "desktop";
+}
+
+function buildScreenshots(device: DeviceClass, mode: "light" | "dark"): MetadataRoute.Manifest["screenshots"] {
+  const set = SCREEN_SETS[device];
+  return SCREEN_PAGES.map((page) => ({
+    src: `/screenshots/${set.prefix}-${mode}-${page.key}.png?v=${SCREEN_VERSION}`,
+    sizes: set.sizes,
     type: "image/png",
-    form_factor: "narrow",
-    label: "الواجهة الرئيسية — شعار المنصة وأحدث المقالات والأقسام",
-  },
-  {
-    src: "/screenshots/mobile-article.png?v=2",
-    sizes: "1080x2400",
-    type: "image/png",
-    form_factor: "narrow",
-    label: "صفحة المقال — تشكيل حرفي متقن ومشغل تلاوة صوتي متزامن",
-  },
-  {
-    src: "/screenshots/mobile-companion.png?v=2",
-    sizes: "1080x2400",
-    type: "image/png",
-    form_factor: "narrow",
-    label: "حوار فكري رصين مع المقال عبر المحاور الفكري",
-  },
-  {
-    src: "/screenshots/mobile-dark.png?v=2",
-    sizes: "1080x2400",
-    type: "image/png",
-    form_factor: "narrow",
-    label: "الوضع الداكن المريح للعين — قراءة ليلية فاخرة",
-  },
-  {
-    src: "/screenshots/mobile-discuss.png?v=2",
-    sizes: "1080x2400",
-    type: "image/png",
-    form_factor: "narrow",
-    label: "المناقشة الذكية والتعليقات — حوار فكري هادف مع المقال",
-  },
-  {
-    src: "/screenshots/mobile-search.png?v=2",
-    sizes: "1080x2400",
-    type: "image/png",
-    form_factor: "narrow",
-    label: "البحث الفكري — استكشف المقالات بكلمة واحدة",
-  },
-  {
-    src: "/screenshots/desktop-home.png?v=2",
-    sizes: "1920x1080",
-    type: "image/png",
-    form_factor: "wide",
-    label: "المنصة على الشاشات الكبيرة — واجهة رئيسية فخمة",
-  },
-  {
-    src: "/screenshots/desktop-companion.png?v=2",
-    sizes: "1920x1080",
-    type: "image/png",
-    form_factor: "wide",
-    label: "محاورة المقال فكريًا مع المحاور الفكري على شاشة الحاسوب",
-  },
-  {
-    src: "/screenshots/desktop-article.png?v=2",
-    sizes: "1920x1080",
-    type: "image/png",
-    form_factor: "wide",
-    label: "تجربة القراءة على الحاسوب — مقال واسع ومريح",
-  },
-];
+    form_factor: set.formFactor,
+    label: mode === "dark" ? `${page.label} — الوضع الداكن` : page.label,
+  }));
+}
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   let light = true;
   try {
     light = (await cookies()).get("kalam_theme")?.value !== "dark";
+  } catch {}
+
+  let device: DeviceClass = "desktop";
+  try {
+    device = deviceFromUserAgent((await headers()).get("user-agent") ?? "");
   } catch {}
 
   const icons: MetadataRoute.Manifest["icons"] = light
@@ -158,7 +144,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     launch_handler: { client_mode: "navigate-existing" },
     shortcuts,
     icons,
-    screenshots: SCREENSHOTS,
+    screenshots: buildScreenshots(device, light ? "light" : "dark"),
   };
   return manifest;
 }
