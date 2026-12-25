@@ -112,16 +112,42 @@ export default async function HomePage() {
         </section>
 
         <section id="latest-articles" className="mx-auto max-w-5xl scroll-mt-24 px-4 pb-16 sm:px-6">
-          <div className="mb-8 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-ui text-2xl font-bold" style={{ color: "var(--ink)" }}>
               أحدث ما له لازمة
             </h2>
             <Link
               href="/about#publishing-schedule"
-              className="font-ui text-xs transition-opacity hover:opacity-80"
-              style={{ color: "var(--ink-muted)" }}
+              className="group font-ui inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-300 hover:border-(--accent) hover:bg-(--accent-soft)"
+              style={{
+                borderColor: "var(--border)",
+                background: "var(--surface)",
+                color: "var(--ink-muted)",
+              }}
             >
-              مقالان أسبوعيًا · الإثنين والخميس
+              <span
+                className="h-1.5 w-1.5 rounded-full transition-colors group-hover:bg-(--accent-strong)"
+                style={{ background: "var(--accent)" }}
+                aria-hidden
+              />
+              <span className="transition-colors group-hover:text-(--accent-strong)">
+                مقالان أسبوعيًا · الإثنين والخميس
+              </span>
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+                className="transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:text-(--accent-strong)"
+              >
+                <path d="M19 12H5" />
+                <path d="m11 6-6 6 6 6" />
+              </svg>
             </Link>
           </div>
 

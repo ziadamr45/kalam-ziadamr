@@ -21,6 +21,29 @@ const CHECKLIST = [
   "هل تستحق هذه الكلمات أن تكون «لازمة» يرجع إليها القارئ؟",
 ];
 
+const SCHEDULE_SLOTS = [
+  {
+    day: "الإثنين",
+    note: "بداية الأسبوع",
+    section: "قسم «موازين»",
+    desc: "نزِن القرارات والقيم والأفكار بعينٍ صافية وميزانٍ رصين.",
+    time: "٩:٠٠ م شتاءً · ١٠:٠٠ م صيفًا",
+    zone: "بتوقيت القاهرة",
+    accent: "#5b6b8c",
+    icon: "⚖️",
+  },
+  {
+    day: "الخميس",
+    note: "ليلة الجمعة",
+    section: "قسم «الإسلام والحياة»",
+    desc: "من هدي الإسلام نرى الحياة بميزانٍ من رحمةٍ وعدلٍ وقيم.",
+    time: "٩:٠٠ م شتاءً · ١٠:٠٠ م صيفًا",
+    zone: "بتوقيت القاهرة",
+    accent: "#3d7a6a",
+    icon: "💡",
+  },
+];
+
 export default function AboutPage() {
   return (
     <>
@@ -86,45 +109,75 @@ export default function AboutPage() {
         </section>
 
         <section id="publishing-schedule" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-16 sm:px-6 sm:pb-20">
-          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-ui text-2xl font-bold" style={{ color: "var(--ink)" }}>
               إيقاع النشر واحترام وقتك
             </h2>
-            <span className="font-ui text-xs" style={{ color: "var(--ink-muted)" }}>
-              آخر تحديث: نوفمبر ٢٠٢٦
+            <span
+              className="font-ui rounded-full border px-3 py-1 text-[11px] font-semibold"
+              style={{ borderColor: "var(--border)", color: "var(--ink-muted)", background: "var(--bg-soft)" }}
+            >
+              آخر تحديث: ديسمبر ٢٠٢٦
             </span>
           </div>
 
-          <div
-            className="divide-y rounded-2xl border shadow-soft"
-            style={{ background: "var(--surface)", borderColor: "var(--border)" }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
-              <span className="font-ui font-bold" style={{ color: "var(--ink)" }}>
-                الإثنين — قسم «موازين»
-              </span>
-              <span className="font-ui text-sm" style={{ color: "var(--ink-muted)" }}>
-                ٩:٠٠ م شتاءً · ١٠:٠٠ م صيفًا (بتوقيت القاهرة)
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4" style={{ borderColor: "var(--border)" }}>
-              <span className="font-ui font-bold" style={{ color: "var(--ink)" }}>
-                الخميس (ليلة الجمعة) — قسم «الإسلام والحياة»
-              </span>
-              <span className="font-ui text-sm" style={{ color: "var(--ink-muted)" }}>
-                ٩:٠٠ م شتاءً · ١٠:٠٠ م صيفًا (بتوقيت القاهرة)
-              </span>
-            </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {SCHEDULE_SLOTS.map((slot) => (
+              <div
+                key={slot.day}
+                className="flex flex-col justify-between rounded-2xl border p-5 shadow-soft"
+                style={{
+                  background: "var(--surface)",
+                  borderColor: "var(--border)",
+                  borderTopWidth: "3px",
+                  borderTopColor: slot.accent,
+                }}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="font-ui inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
+                      style={{ background: `${slot.accent}18`, color: slot.accent }}
+                    >
+                      <span aria-hidden>{slot.icon}</span>
+                      {slot.day}
+                    </span>
+                    <span className="font-ui text-[11px] font-medium" style={{ color: "var(--ink-muted)" }}>
+                      {slot.note}
+                    </span>
+                  </div>
+                  <h3 className="font-ui mt-4 text-lg font-bold" style={{ color: "var(--ink)" }}>
+                    {slot.section}
+                  </h3>
+                  <p className="font-body mt-1.5 text-sm leading-7" style={{ color: "var(--ink-muted)" }}>
+                    {slot.desc}
+                  </p>
+                </div>
+                <div
+                  className="mt-4 flex items-center justify-between gap-2 border-t pt-3 text-xs"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <span className="font-ui font-bold" style={{ color: "var(--ink)" }}>
+                    {slot.time}
+                  </span>
+                  <span className="font-ui" style={{ color: "var(--ink-muted)" }}>
+                    {slot.zone}
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
 
-          <p
-            className="font-body mt-5 border-r-2 pr-4 text-base leading-9"
-            style={{ borderColor: "var(--accent)", color: "var(--ink-muted)" }}
+          <div
+            className="mt-5 rounded-2xl border p-5"
+            style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
           >
-            مقالاتنا لا تفوت؛ اختيرت المواعيد بعيدًا عن أوقات الصلاة، وإن وصلك إشعارنا وأنت في صلاةٍ
-            أو وردِ قرآنٍ أو مع أهلك أو في عملٍ أو دراسةٍ نافعة، فدَعْه لوقت فراغك — فالكلام النافع
-            ينتظر، أما أوقات الطاعة والبرّ فلا تُؤجَّل.
-          </p>
+            <p className="font-body text-sm leading-9 sm:text-base" style={{ color: "var(--ink-muted)" }}>
+              مقالاتنا لا تفوت؛ اختيرت المواعيد بعيدًا عن أوقات الصلاة، وإن وصلك إشعارنا وأنت في صلاةٍ
+              أو وردِ قرآنٍ أو مع أهلك أو في عملٍ أو دراسةٍ نافعة، فدَعْه لوقت فراغك — فالكلام النافع
+              ينتظر، أما أوقات الطاعة والبرّ فلا تُؤجَّل.
+            </p>
+          </div>
         </section>
       </main>
       <SiteFooter />
