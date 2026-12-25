@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { requestAuth, onAuthIntent } from "@/components/auth-gate";
@@ -14,7 +15,7 @@ const STARTER_CHIPS = [
   "كيف أطبّق هذه الفكرة عمليًا؟",
 ];
 
-function MiniMarkdown({ text }: { text: string }) {
+function MiniMarkdown({ text, onNavigate }: { text: string; onNavigate?: () => void }) {
   const nodes: React.ReactNode[] = [];
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   let bullets: string[] = [];
@@ -189,13 +190,53 @@ function MiniMarkdown({ text }: { text: string }) {
 
   for (const raw of lines) {
     const line = raw.trimEnd();
+    const articleCard = line.trim().match(/^\[\[مقال\|([^|\]]+)\|([^\]]+)\]\]$/);
     const heading = line.match(/^(#{1,3})\s+(.*)$/);
     const quote = line.match(/^>\s?(.*)$/);
     const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
     const numItem = line.match(/^\s*\d+[.)]\s+(.*)$/);
     const isTableLine = line.trim().startsWith("|") && line.trim().endsWith("|");
 
-    if (isTableLine) {
+    if (articleCard) {
+      flushAll();
+      const slug = articleCard[1].trim();
+      const title = articleCard[2].trim();
+      nodes.push(
+        <Link
+          key={`art-${nodes.length}`}
+          href={`/article/${encodeURIComponent(slug)}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onNavigate?.();
+          }}
+          className="group flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 shadow-sm transition-all hover:border-(--accent) hover:bg-(--accent-soft)"
+          style={{
+            borderColor: "var(--border)",
+            background: "var(--surface)",
+            color: "var(--ink)",
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <span className="font-ui block text-[10px] font-bold" style={{ color: "var(--accent-strong)" }}>
+              مقال مقترح
+            </span>
+            <span className="font-ui mt-0.5 block truncate text-xs font-bold sm:text-sm" style={{ color: "var(--ink)" }}>
+              {title}
+            </span>
+          </div>
+          <span
+            className="font-ui inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-transform group-hover:-translate-x-0.5"
+            style={{ background: "var(--accent-soft)", color: "var(--accent-strong)" }}
+          >
+            اقرأ
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M19 12H5" />
+              <path d="m11 6-6 6 6 6" />
+            </svg>
+          </span>
+        </Link>,
+      );
+    } else if (isTableLine) {
       flushList();
       flushQuote();
       flushPara();
@@ -330,6 +371,8 @@ export function DiscussCompanion({
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const [hiddenDefaults, setHiddenDefaults] = useState<number[]>([]);
   const [editing, setEditing] = useState<number | null>(null);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [swipeOffset, setSwipeOffset] = useState<{ idx: number; dx: number } | null>(null);
   const [confirmDeleteIdx, setConfirmDeleteIdx] = useState<number | null>(null);
   const [confirmRetryIdx, setConfirmRetryIdx] = useState<number | null>(null);
   const { data: session, status } = useSession();
@@ -343,6 +386,7 @@ export function DiscussCompanion({
   const shouldScrollRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const editingRef = useRef<number | null>(null);
+  const swipeStartRef = useRef<{ idx: number; x: number; y: number; locked: "h" | "v" | null } | null>(null);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -513,7 +557,6 @@ export function DiscussCompanion({
         const serverMsgs = Array.isArray(data.messages) ? data.messages.slice(-40) : [];
         const localMsgs = localSnapshot ?? readLocalMessages().messages;
 
-        /* للمسجلين: الخادم هو المرجع الأوحد بعد أول مزامنة حتى ينعكس الحذف والتعديل وإعادة المحاولة عبر كل الأجهزة دون عودة الرسائل المحذوفة */
         const hasServerHistory = typeof data.used === "number" && data.used > 0;
         if (status === "authenticated" && (serverMsgs.length > 0 || hasServerHistory)) {
           if (!sameChatLists(messagesRef.current, serverMsgs)) {
@@ -594,6 +637,7 @@ export function DiscussCompanion({
     setError("");
     setConfirmDeleteIdx(null);
     setConfirmRetryIdx(null);
+    setReplyTo(null);
     requestAnimationFrame(() => triggerRef.current?.focus());
   }, []);
 
@@ -652,6 +696,7 @@ export function DiscussCompanion({
 
   const plainOf = (t: string) =>
     t
+      .replace(/\[\[مقال\|[^|\]]+\|([^\]]+)\]\]/g, "«$1»")
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)")
       .replace(/^#{1,3}\s+/gm, "")
       .replace(/\*\*([^*]+)\*\*/g, "$1")
@@ -662,10 +707,24 @@ export function DiscussCompanion({
     const m = messages[idx];
     if (!m) return;
     try {
-      await navigator.clipboard.writeText(plainOf(m.text));
+      const footer =
+        m.role === "model"
+          ? `\n\n— من محاورة مقال «${articleTitle}» عبر منصة كلام له لازمة`
+          : "";
+      await navigator.clipboard.writeText(plainOf(m.text) + footer);
       setCopiedIdx(idx);
       setTimeout(() => setCopiedIdx((c) => (c === idx ? null : c)), 1600);
     } catch {}
+  };
+
+  const triggerReply = (msg: ChatMessage) => {
+    if (sending) return;
+    setEditing(null);
+    setActiveIdx(null);
+    setConfirmDeleteIdx(null);
+    setConfirmRetryIdx(null);
+    setReplyTo(msg);
+    setTimeout(() => inputRef.current?.focus(), 60);
   };
 
   const startEdit = (idx: number) => {
@@ -674,6 +733,7 @@ export function DiscussCompanion({
     setActiveIdx(null);
     setConfirmDeleteIdx(null);
     setConfirmRetryIdx(null);
+    setReplyTo(null);
     setEditing(idx);
     setInput(m.text);
     setError("");
@@ -709,6 +769,7 @@ export function DiscussCompanion({
     editIndex: number | null,
     restoreInputOnFail: boolean,
     abortFallbackMessages?: ChatMessage[],
+    replyTarget?: ChatMessage | null,
   ) => {
     syncSeqRef.current += 1;
 
@@ -735,6 +796,7 @@ export function DiscussCompanion({
           articleId,
           message: text,
           fp: getVisitorFingerprint(),
+          replyTo: replyTarget ? { role: replyTarget.role, text: replyTarget.text } : null,
           history: baseMessages.map((m) => ({
             role: m.role === "model" ? "model" : "user",
             text: m.text,
@@ -764,6 +826,7 @@ export function DiscussCompanion({
         messagesRef.current = rollback;
         if (restoreInputOnFail) setInput(text);
         if (editIndex !== null) setEditing(editIndex);
+        if (replyTarget) setReplyTo(replyTarget);
         return;
       }
 
@@ -802,6 +865,7 @@ export function DiscussCompanion({
         persistSession(rollback, remaining);
         if (restoreInputOnFail) setInput(text);
         if (editIndex !== null) setEditing(editIndex);
+        if (replyTarget) setReplyTo(replyTarget);
         setError("");
         return;
       }
@@ -810,6 +874,7 @@ export function DiscussCompanion({
       messagesRef.current = rollback;
       if (restoreInputOnFail) setInput(text);
       if (editIndex !== null) setEditing(editIndex);
+      if (replyTarget) setReplyTo(replyTarget);
     } finally {
       abortRef.current = null;
       shouldScrollRef.current = true;
@@ -821,11 +886,13 @@ export function DiscussCompanion({
     const text = input.trim();
     if (!text || sending || (exhausted && !unlimited)) return;
     const editIndex = editing;
+    const currentReply = replyTo;
     setInput("");
     if (editIndex === null) saveDraft("");
     setEditing(null);
+    setReplyTo(null);
     const baseMessages = editIndex !== null ? messages.slice(0, editIndex) : messages;
-    await runDiscussTurn(text, baseMessages, editIndex, true, messages);
+    await runDiscussTurn(text, baseMessages, editIndex, true, messages, editIndex === null ? currentReply : null);
   };
 
   const confirmRetry = async (modelIdx: number) => {
@@ -834,7 +901,7 @@ export function DiscussCompanion({
     if (!userMsg || userMsg.role !== "user") return;
     const snapshotBeforeRetry = messages;
     const baseMessages = messages.slice(0, modelIdx - 1);
-    await runDiscussTurn(userMsg.text, baseMessages, null, false, snapshotBeforeRetry);
+    await runDiscussTurn(userMsg.text, baseMessages, null, false, snapshotBeforeRetry, null);
   };
 
   const stopGenerating = () => {
@@ -1005,7 +1072,7 @@ export function DiscussCompanion({
             </div>
           </header>
 
-          <div ref={listRef} className="flex-1 overflow-y-auto p-3.5 sm:p-4" aria-live="polite">
+          <div ref={listRef} className="flex-1 overflow-y-auto p-3.5 sm:p-4 touch-pan-y" aria-live="polite">
             <div className={`space-y-4 ${fullscreen ? "mx-auto max-w-3xl" : ""}`}>
               <FirstVisitHint
                 id="ai-discuss"
@@ -1037,6 +1104,9 @@ export function DiscussCompanion({
                   style={{ background: "var(--bg-soft)", color: "var(--ink)", border: "1px solid var(--border)" }}
                 >
                   {cfgOpening}
+                  <p className="mt-2 text-[11px]" style={{ color: "var(--ink-muted)" }}>
+                    اضغط على أي رسالة لعرض خياراتها، أو اسحبها للرد عليها.
+                  </p>
                 </div>
               </div>
 
@@ -1076,11 +1146,57 @@ export function DiscussCompanion({
                 const isLatest = i === lastUserIdx || i === lastModelIdx;
                 const isDefaultVisible = isLatest && !hiddenDefaults.includes(i);
                 const showActions = !sending && (activeIdx === i || isDefaultVisible);
+                const activeDx = swipeOffset?.idx === i ? swipeOffset.dx : 0;
                 return (
-                <div key={i} data-msg-idx={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div className={`min-w-0 max-w-[92%] flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}>
+                <div
+                  key={i}
+                  data-msg-idx={i}
+                  className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                  onTouchStart={(e) => {
+                    const t = e.touches[0];
+                    if (!t) return;
+                    swipeStartRef.current = { idx: i, x: t.clientX, y: t.clientY, locked: null };
+                  }}
+                  onTouchMove={(e) => {
+                    const st = swipeStartRef.current;
+                    const t = e.touches[0];
+                    if (!st || st.idx !== i || !t) return;
+                    const dx = t.clientX - st.x;
+                    const dy = t.clientY - st.y;
+                    if (!st.locked) {
+                      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+                        st.locked = "v";
+                        return;
+                      }
+                      if (dx < -10 && Math.abs(dx) > Math.abs(dy)) {
+                        st.locked = "h";
+                      }
+                    }
+                    if (st.locked === "h" && dx < 0) {
+                      setSwipeOffset({ idx: i, dx: Math.max(-64, dx) });
+                    }
+                  }}
+                  onTouchEnd={() => {
+                    const st = swipeStartRef.current;
+                    if (st && st.idx === i && swipeOffset?.idx === i && swipeOffset.dx <= -42) {
+                      triggerReply(m);
+                    }
+                    swipeStartRef.current = null;
+                    setSwipeOffset(null);
+                  }}
+                  onTouchCancel={() => {
+                    swipeStartRef.current = null;
+                    setSwipeOffset(null);
+                  }}
+                >
+                  <div
+                    className={`min-w-0 max-w-[92%] flex flex-col transition-transform duration-150 ${m.role === "user" ? "items-end" : "items-start"}`}
+                    style={activeDx ? { transform: `translateX(${activeDx}px)` } : undefined}
+                  >
                     <div
                       onClick={() => {
+                        const selected = typeof window !== "undefined" ? window.getSelection()?.toString().trim() : "";
+                        if (selected) return;
                         setConfirmDeleteIdx(null);
                         setConfirmRetryIdx(null);
                         if (isLatest) {
@@ -1102,7 +1218,7 @@ export function DiscussCompanion({
                       }
                       title="اضغط لإظهار أو إخفاء الإجراءات"
                     >
-                      {m.role === "model" ? <MiniMarkdown text={m.text} /> : m.text}
+                      {m.role === "model" ? <MiniMarkdown text={m.text} onNavigate={closeDrawer} /> : m.text}
                     </div>
                     {showActions && (
                       <div
@@ -1110,6 +1226,19 @@ export function DiscussCompanion({
                           m.role === "user" ? "justify-end" : ""
                         }`}
                       >
+                        <button
+                          type="button"
+                          onClick={() => triggerReply(m)}
+                          className="flex items-center gap-1 transition-colors hover:opacity-80"
+                          style={{ color: "var(--ink-muted)" }}
+                        >
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                            <polyline points="9 17 4 12 9 7" />
+                            <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
+                          </svg>
+                          رد
+                        </button>
+
                         <button
                           type="button"
                           onClick={() => void copyMessage(i)}
@@ -1304,6 +1433,31 @@ export function DiscussCompanion({
                     className="shrink-0 font-bold underline underline-offset-2"
                   >
                     إلغاء
+                  </button>
+                </div>
+              )}
+              {replyTo && editing === null && (
+                <div
+                  className="mb-2 flex items-center justify-between gap-2 rounded-xl border-r-3 px-3 py-2 text-[11px]"
+                  style={{
+                    borderColor: "var(--accent)",
+                    background: "var(--bg-soft)",
+                    color: "var(--ink-muted)",
+                  }}
+                >
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold" style={{ color: "var(--accent-strong)" }}>
+                      {replyTo.role === "model" ? "الرد على المحاور" : "الرد على رسالتك"}
+                    </span>
+                    <p className="truncate">{plainOf(replyTo.text)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplyTo(null)}
+                    aria-label="إلغاء الرد"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-(--accent-soft)"
+                  >
+                    ×
                   </button>
                 </div>
               )}
