@@ -700,16 +700,18 @@ export function DiscussCompanion({
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)")
       .replace(/^#{1,3}\s+/gm, "")
       .replace(/\*\*([^*]+)\*\*/g, "$1")
-      .replace(/^\s*[-*•]\s+/gm, "• ")
+      .replace(/^\\s*[-*•]\\s+/gm, "• ")
       .trim();
 
   const copyMessage = async (idx: number) => {
     const m = messages[idx];
     if (!m) return;
     try {
+      const shareUrl =
+        typeof window !== "undefined" ? window.location.href.split("#")[0] : "";
       const footer =
         m.role === "model"
-          ? `\n\n— من محاورة مقال «${articleTitle}» عبر منصة كلام له لازمة`
+          ? `\n\n— من محاورة مقال «${articleTitle}» عبر منصة كلام له لازمة${shareUrl ? `\n${shareUrl}` : ""}`
           : "";
       await navigator.clipboard.writeText(plainOf(m.text) + footer);
       setCopiedIdx(idx);
