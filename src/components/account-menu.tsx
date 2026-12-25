@@ -35,6 +35,7 @@ export function AccountMenu() {
   const [cached, setCached] = useState<CachedAvatar | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const hasSessionUser = Boolean(session?.user);
   const sessionFrame = (session?.user as { avatarFrame?: string | null } | undefined)?.avatarFrame ?? null;
 
   useEffect(() => {
@@ -102,7 +103,7 @@ export function AccountMenu() {
     return () => document.removeEventListener("mousedown", onClick);
   }, [open]);
 
-  if (status === "loading" && !cached && !session?.user) {
+  if (status === "loading" && !cached && !hasSessionUser) {
     return (
       <span
         data-tour="account-avatar"
@@ -113,7 +114,7 @@ export function AccountMenu() {
     );
   }
 
-  if (status === "unauthenticated" && !session?.user) {
+  if (status === "unauthenticated" && !hasSessionUser) {
     return (
       <Link
         href={`/auth/login?callback=${encodeURIComponent(pathname || "/")}`}
