@@ -89,7 +89,8 @@ export function CommentsSection({
   initialComments: PublicComment[];
   isLoggedIn?: boolean;
 }) {
-  const { data: session } = useSession();
+  const { data: session, status: authStatus } = useSession();
+  const authLoading = authStatus === "loading";
   const datesReady = useSyncExternalStore(subscribeDateHydration, clientDatesReady, serverDatesReady);
   const [comments, setComments] = useState(initialComments);
   useEffect(() => {
@@ -112,6 +113,7 @@ export function CommentsSection({
   const [editContent, setEditContent] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
   const [editBusy, setEditBusy] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   /* الردود على نمط فيسبوك ويوتيوب: مطوية افتراضيًا + مستوى واحد مع إشارة @الاسم */
   const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({});
@@ -131,6 +133,12 @@ export function CommentsSection({
 
   const loggedIn = (isLoggedIn ?? true) && Boolean(session?.user);
   const myId = session?.user?.id ?? null;
+
+  const autoGrow = (el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 260)}px`;
+  };
 
   const [canSelfPin, setCanSelfPin] = useState(false);
   const [pinBusy, setPinBusy] = useState<string | null>(null);
@@ -171,12 +179,12 @@ export function CommentsSection({
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setComments(prevComments);
-        setVoteNotice(data?.error ?? "تعذر تحديث التثبيت — جرّب مرة أخرى.");
+        setVoteNotice(data?.error ?? "تعذر تحديث التثبيت. جرّب مرة أخرى.");
         window.setTimeout(() => setVoteNotice(null), 5000);
       }
     } catch {
       setComments(prevComments);
-      setVoteNotice("تعذر تحديث التثبيت — تحقق من اتصالك.");
+      setVoteNotice("تعذر تحديث التثبيت. تحقق من اتصالك.");
       window.setTimeout(() => setVoteNotice(null), 5000);
     } finally {
       setPinBusy(null);
@@ -192,14 +200,14 @@ export function CommentsSection({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setVoteNotice(data?.error ?? "تعذر حذف التعليق — جرّب مرة أخرى.");
+        setVoteNotice(data?.error ?? "تعذر حذف التعليق. جرّب مرة أخرى.");
         window.setTimeout(() => setVoteNotice(null), 5000);
         return;
       }
       setComments((prev) => prev.filter((c) => c.id !== commentId && c.parentId !== commentId));
       setDeleteConfirm(null);
     } catch {
-      setVoteNotice("تعذر حذف التعليق — تحقق من اتصالك.");
+      setVoteNotice("تعذر حذف التعليق. تحقق من اتصالك.");
       window.setTimeout(() => setVoteNotice(null), 5000);
     } finally {
       setDeleteBusy(null);
@@ -223,7 +231,7 @@ export function CommentsSection({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setEditError(data?.error ?? "تعذر حفظ التعديل — جرّب مرة أخرى.");
+        setEditError(data?.error ?? "تعذر حفظ التعديل. جرّب مرة أخرى.");
         return;
       }
       if (data?.comment?.status === "PENDING") {
@@ -239,7 +247,7 @@ export function CommentsSection({
       setEditId(null);
       setEditContent("");
     } catch {
-      setEditError("تعذر حفظ التعديل — تحقق من اتصالك.");
+      setEditError("تعذر حفظ التعديل. تحقق من اتصالك.");
     } finally {
       setEditBusy(null);
     }
@@ -268,7 +276,7 @@ export function CommentsSection({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setReplyError(data?.error ?? "تعذر إرسال الرد — جرّب مرة أخرى.");
+        setReplyError(data?.error ?? "تعذر إرسال الرد. جرّب مرة أخرى.");
         return;
       }
       setReplyContent("");
@@ -278,7 +286,7 @@ export function CommentsSection({
       setVoteNotice(data?.message ?? "تم إرسال ردك بنجاح.");
       window.setTimeout(() => setVoteNotice(null), 5000);
     } catch {
-      setReplyError("تعذر إرسال الرد — تحقق من اتصالك.");
+      setReplyError("تعذر إرسال الرد. تحقق من اتصالك.");
     } finally {
       setReplyBusy(null);
     }
@@ -338,8 +346,9 @@ export function CommentsSection({
       }
       setStatus("sent");
       setContent("");
+      if (textareaRef.current) textareaRef.current.style.height = "auto";
       if (data?.impact?.awarded) {
-        setImpactNote(`+${data.impact.points} رصيد أثر — ${data.impact.rankUp ? `وترقيت إلى «${data.impact.rank}»` : `رصيدك الآن ${data.impact.impactScore}`}`);
+        setImpactNote(`+${data.impact.points} رصيد أثر، ${data.impact.rankUp ? `وترقيت إلى «${data.impact.rank}»` : `رصيدك الآن ${data.impact.impactScore}`}`);
       }
     } catch {
       setStatus("error");
@@ -350,7 +359,7 @@ export function CommentsSection({
     if (reportBusy) return;
     setReportError(null);
     if (reportReason === CUSTOM_REASON && customReason.trim().length < 5) {
-      setReportError("صف المخالفة بدقة في الحقل المخصص — الوصف إلزامي.");
+      setReportError("صف المخالفة بدقة في الحقل المخصص. الوصف إلزامي.");
       return;
     }
     setReportBusy(commentId);
@@ -368,14 +377,14 @@ export function CommentsSection({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setReportError(data?.error ?? "تعذر إرسال الإبلاغ — جرّب مرة أخرى.");
+        setReportError(data?.error ?? "تعذر إرسال الإبلاغ. جرّب مرة أخرى.");
         return;
       }
       setReportSent(commentId);
       setReportFor(null);
       setCustomReason("");
     } catch {
-      setReportError("تعذر إرسال الإبلاغ — تحقق من اتصالك.");
+      setReportError("تعذر إرسال الإبلاغ. تحقق من اتصالك.");
     } finally {
       setReportBusy(null);
     }
@@ -458,7 +467,7 @@ export function CommentsSection({
           return copy;
         });
         setVoteCounts((curr) => ({ ...curr, [commentId]: prevCounts }));
-        setVoteNotice(data?.error ?? "تعذر التصويت — جرّب مرة أخرى.");
+        setVoteNotice(data?.error ?? "تعذر التصويت. جرّب مرة أخرى.");
         window.setTimeout(() => setVoteNotice(null), 6000);
         return;
       }
@@ -481,7 +490,7 @@ export function CommentsSection({
         return copy;
       });
       setVoteCounts((curr) => ({ ...curr, [commentId]: prevCounts }));
-      setVoteNotice("تعذر التصويت — تحقق من اتصالك.");
+      setVoteNotice("تعذر التصويت. تحقق من اتصالك.");
       window.setTimeout(() => setVoteNotice(null), 6000);
     }
   };
@@ -561,7 +570,7 @@ export function CommentsSection({
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
               <path d="M12 2l2.6 6.2L21 9l-4.9 4.3L17.5 20 12 16.6 6.5 20l1.4-6.7L3 9l6.4-.8L12 2z" />
             </svg>
-            تعليق فكري ملهم — مثبَّت أعلى الحوار بتمييز التحرير
+            تعليق فكري ملهم، مثبَّت أعلى الحوار بتمييز التحرير
           </p>
         )}
         <div className="mb-2.5 flex items-start justify-between gap-2">
@@ -890,7 +899,7 @@ export function CommentsSection({
           </p>
         )}
 
-        {/* شريط التفاعل: على تعليقات الآخرين (إعجاب + لم يعجبني + رد)، وعلى تعليقك الخاص (تثبيت فقط لو متاح + إحصاء صامت إن وُجد) */}
+        {/* شريط التفاعل */}
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {!mine ? (
             <>
@@ -986,7 +995,7 @@ export function CommentsSection({
         </div>
 
         {replyFor?.commentId === c.id && (
-          <div className="mt-3 rounded-xl border p-4" style={{ borderColor: "var(--border)", background: "var(--bg-soft)" }}>
+          <div className="mt-3 rounded-xl border p-3.5" style={{ borderColor: "var(--border)", background: "var(--bg-soft)" }}>
             <textarea
               value={replyContent}
               onChange={(e) => {
@@ -995,8 +1004,8 @@ export function CommentsSection({
               }}
               rows={2}
               maxLength={1200}
-              placeholder={`اكتب ردك على ${replyFor.authorName} بهدوء واحترام..`}
-              className="w-full resize-none rounded-xl border bg-transparent p-3 text-sm leading-7 outline-hidden transition-colors focus:border-(--accent)"
+              placeholder={`اكتب ردك على ${replyFor.authorName}..`}
+              className="w-full resize-none rounded-xl border bg-transparent p-2.5 text-sm leading-7 outline-hidden transition-colors focus:border-(--accent)"
               style={{ borderColor: "var(--border)", color: "var(--ink)" }}
             />
             {replyError && (
@@ -1006,7 +1015,7 @@ export function CommentsSection({
             )}
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] tabular-nums" style={{ color: "var(--ink-muted)" }}>
-                {new Intl.NumberFormat("ar-EG").format(replyContent.length)} / ١٬٢٠٠ — يخضع للفحص الأخلاقي
+                {new Intl.NumberFormat("ar-EG").format(replyContent.length)} / ١٬٢٠٠ · يخضع للفحص الأخلاقي
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -1182,10 +1191,16 @@ export function CommentsSection({
         </div>
       )}
 
-      {loggedIn ? (
+      {authLoading && !session?.user ? (
+        <div
+          className="mb-6 h-24 animate-pulse rounded-2xl border"
+          style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
+          aria-hidden
+        />
+      ) : loggedIn ? (
         <form
           onSubmit={submit}
-          className="mb-6 rounded-2xl border p-5 shadow-soft"
+          className="mb-6 rounded-2xl border p-4 shadow-soft"
           style={{ background: "var(--surface)", borderColor: "var(--border)" }}
         >
           <input
@@ -1199,12 +1214,14 @@ export function CommentsSection({
             className="pointer-events-none absolute h-0 w-0 translate-x-[-9999px] opacity-0"
           />
           <textarea
+            ref={textareaRef}
             value={content}
             onChange={(e) => onContentChange(e.target.value)}
-            rows={3}
+            onInput={(e) => autoGrow(e.currentTarget)}
+            rows={2}
             maxLength={1200}
-            placeholder="شارك رأيك بهدوء واحترام.. الكلام الراقي أقوى أثرًا."
-            className="w-full resize-none rounded-xl border bg-transparent p-4 leading-8 outline-hidden transition-colors focus:border-(--accent)"
+            placeholder="شاركنا رأيك أو تعقيبك..."
+            className="min-h-[68px] max-h-[260px] w-full resize-none overflow-y-auto rounded-xl border bg-transparent p-3 text-sm leading-7 outline-hidden transition-colors focus:border-(--accent)"
             style={{ borderColor: "var(--border)", color: "var(--ink)" }}
           />
 
@@ -1214,27 +1231,27 @@ export function CommentsSection({
             </p>
           )}
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: "var(--ink-muted)" }}>
-              <span>مراجعة فريق التحرير قبل الظهور — للحفاظ على رقيّ الحوار</span>
-              <span className="tabular-nums opacity-80">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs" style={{ color: "var(--ink-muted)" }}>
+              <span>يظهر بعد مراجعة سريعة حرصًا على رقيّ الحوار</span>
+              <span className="tabular-nums opacity-75">
                 {new Intl.NumberFormat("ar-EG").format(content.length)} / ١٬٢٠٠
               </span>
             </div>
             <button
               type="submit"
               disabled={status === "sending" || status === "blocked" || !content.trim()}
-              className="flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold shadow-soft transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+              className="flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-bold shadow-soft transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
               style={{ background: "var(--accent)", color: "#fff" }}
             >
               {status === "sending" && <MiniSpinner size={14} />}
-              {status === "sending" ? "جارٍ الإرسال.." : "أرسل"}
+              {status === "sending" ? "جارٍ الإرسال.." : "إرسال"}
             </button>
           </div>
 
           {status === "sent" && (
-            <p className="mt-3 text-sm font-semibold" style={{ color: "var(--accent-strong)" }}>
-              تعليقك وصل وسيظهر بعد مراجعة فريق التحرير. شكرًا لكلامك المؤدَّب.
+            <p className="mt-2.5 text-sm font-semibold" style={{ color: "var(--accent-strong)" }}>
+              وصل تعليقك وسيظهر بعد مراجعة سريعة. شكرًا لمشاركتك.
               {impactNote && (
                 <span className="mt-1 block text-xs" style={{ color: "var(--ink-muted)" }}>
                   ✦ {impactNote}
@@ -1245,16 +1262,16 @@ export function CommentsSection({
         </form>
       ) : (
         <div
-          className="mb-6 flex flex-col items-center justify-between gap-4 rounded-2xl border p-5 sm:flex-row"
+          className="mb-6 flex flex-col items-center justify-between gap-4 rounded-2xl border p-4 sm:flex-row"
           style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
         >
-          <p className="font-body leading-8" style={{ color: "var(--ink-muted)" }}>
-            سجّل الدخول بحساب Google للمشاركة في الحوار — للحفاظ على مساحة نقية بلا مزعجين.
+          <p className="font-body text-sm leading-7" style={{ color: "var(--ink-muted)" }}>
+            سجّل الدخول بحساب Google للمشاركة في الحوار.
           </p>
           <button
             type="button"
             onClick={() => requestAuth({ kind: "comment" })}
-            className="flex shrink-0 items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold shadow-soft transition-all hover:scale-105"
+            className="flex shrink-0 items-center gap-2 rounded-full border px-5 py-2 text-sm font-bold shadow-soft transition-all hover:scale-105"
             style={{ background: "var(--surface)", color: "var(--ink)", borderColor: "var(--border)" }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z"/><path fill="#FBBC05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18A10.97 10.97 0 0 0 1 12c0 1.77.43 3.45 1.18 4.94l3.66-2.84Z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52Z"/></svg>
