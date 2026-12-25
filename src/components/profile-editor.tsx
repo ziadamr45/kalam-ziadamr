@@ -163,7 +163,7 @@ export function ProfileEditor({
             }}
             disabled={uploading}
             aria-label="تغيير الصورة الشخصية"
-            className={`group relative inline-flex cursor-pointer items-center justify-center rounded-full p-2.5 transition-all hover:brightness-95 ${
+            className={`group relative inline-flex cursor-pointer items-center justify-center rounded-full p-1 transition-all hover:brightness-95 ${
               dragging ? "scale-105 outline-dashed outline-2 outline-(--accent)" : ""
             } disabled:opacity-70`}
             title="انقر أو أفلِت صورتك هنا — تُحسَّن تلقائيًا وتُرفع بجودة مناسبة"
@@ -175,26 +175,26 @@ export function ProfileEditor({
               frameId={avatarFrame}
               size="lg"
             />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            disabled={uploading}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-soft transition-all hover:scale-105 active:scale-95 disabled:opacity-60"
-            style={{ background: "var(--accent)", color: "#fff" }}
-          >
-            {uploading ? (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" className="animate-spin">
-                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-              </svg>
-            ) : (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-                <circle cx="12" cy="13" r="3" />
-              </svg>
-            )}
-            <span>{uploading ? "جارٍ الرفع…" : "تغيير الصورة"}</span>
+            <span
+              className="no-touch-grow absolute bottom-1 right-1 z-20 flex h-8 w-8 items-center justify-center rounded-full border-2 shadow-md transition-transform group-hover:scale-110"
+              style={{
+                background: "var(--accent)",
+                color: "#fff",
+                borderColor: "var(--surface)",
+              }}
+              aria-hidden
+            >
+              {uploading ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" className="animate-spin">
+                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+              )}
+            </span>
           </button>
 
           <div className="flex flex-col items-center gap-0.5 text-center">

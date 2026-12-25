@@ -112,26 +112,43 @@ export default async function HomePage() {
         </section>
 
         <section id="latest-articles" className="mx-auto max-w-5xl scroll-mt-24 px-4 pb-16 sm:px-6">
-          <div className="mb-6 flex flex-col items-start gap-2.5 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-6 flex flex-col items-start gap-1.5 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="font-ui text-2xl font-bold" style={{ color: "var(--ink)" }}>
               أحدث ما له لازمة
             </h2>
             <Link
               href="/about#publishing-schedule"
-              className="group font-ui inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-300 hover:border-(--accent) hover:bg-(--accent-soft)"
-              style={{
-                borderColor: "var(--border)",
-                background: "var(--surface)",
-                color: "var(--ink-muted)",
-              }}
+              className="group font-ui inline-flex flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-xs font-medium transition-all duration-300 sm:rounded-full sm:border sm:border-(--border) sm:bg-(--surface) sm:px-3.5 sm:py-1.5 sm:font-semibold sm:hover:border-(--accent) sm:hover:bg-(--accent-soft)"
+              style={{ color: "var(--ink-muted)" }}
             >
               <span
-                className="h-1.5 w-1.5 rounded-full transition-colors group-hover:bg-(--accent-strong)"
+                className="h-1.5 w-1.5 shrink-0 rounded-full transition-colors group-hover:bg-(--accent-strong)"
                 style={{ background: "var(--accent)" }}
                 aria-hidden
               />
               <span className="transition-colors group-hover:text-(--accent-strong)">
                 مقالان أسبوعيًا · الإثنين والخميس
+              </span>
+              <span
+                className="inline-flex items-center gap-1 font-semibold transition-colors sm:hidden"
+                style={{ color: "var(--accent-strong)" }}
+              >
+                <span>· عرض الجدول</span>
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                  className="transition-transform duration-300 group-hover:-translate-x-0.5"
+                >
+                  <path d="M19 12H5" />
+                  <path d="m11 6-6 6 6 6" />
+                </svg>
               </span>
               <svg
                 width="13"
@@ -143,7 +160,7 @@ export default async function HomePage() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden
-                className="transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:text-(--accent-strong)"
+                className="hidden transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:text-(--accent-strong) sm:inline-block"
               >
                 <path d="M19 12H5" />
                 <path d="m11 6-6 6 6 6" />

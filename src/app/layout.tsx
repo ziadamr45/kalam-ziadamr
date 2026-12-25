@@ -9,6 +9,7 @@ import {
 import "./globals.css";
 import "./print.css";
 import { Providers } from "@/components/providers";
+import { ScrollToTop } from "@/components/scroll-to-top";
 import { auth } from "@/lib/auth";
 
 const amiri = Amiri({
@@ -173,6 +174,7 @@ export default async function RootLayout({
           showSpinner={false}
         />
         <Providers session={initialSession}>
+          <ScrollToTop />
           {children}
         </Providers>
       </body>
