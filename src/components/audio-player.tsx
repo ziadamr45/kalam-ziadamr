@@ -593,11 +593,21 @@ export function AudioPlayer({
       idleReengageRef.current = window.setTimeout(() => {
         idleReengageRef.current = null;
         if (!followRef.current) return;
+        const focused = document.activeElement as HTMLElement | null;
+        if (focused && (focused.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName))) {
+          return;
+        }
         const active = (document.querySelector<HTMLElement>("#article-body .audio-word-active") ?? document.querySelector<HTMLElement>("#article-body .audio-active"));
         if (!active) return;
         const r = active.getBoundingClientRect();
-        if (canSilentlyReengage(r.top, r.bottom, window.innerHeight)) {
-          setFollowPaused(false);
+        followActiveRef.current = true;
+        setFollowPaused(false);
+        if (!canSilentlyReengage(r.top, r.bottom, window.innerHeight)) {
+          programmaticScrollUntilRef.current = Date.now() + 1500;
+          window.scrollTo({
+            top: gentleFollowScrollTop(r.top, window.scrollY, window.innerHeight),
+            behavior: scrollBehavior(),
+          });
         }
       }, 5000);
     };
@@ -616,6 +626,10 @@ export function AudioPlayer({
     window.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      if (idleReengageRef.current !== null) {
+        window.clearTimeout(idleReengageRef.current);
+        idleReengageRef.current = null;
+      }
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchmove", onTouch);
       window.removeEventListener("keydown", onKey);
