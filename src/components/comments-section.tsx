@@ -759,7 +759,7 @@ export function CommentsSection({
                 </button>
               </div>
             ) : (
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -773,25 +773,28 @@ export function CommentsSection({
                       setDeleteConfirm(null);
                     }
                   }}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-(--accent-soft)"
-                  style={{ color: isEditing ? "var(--accent-strong)" : "var(--ink-muted)" }}
+                  className="no-touch-grow flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-95"
+                  style={{
+                    background: isEditing ? "var(--accent-soft)" : "var(--bg-soft)",
+                    borderColor: isEditing ? "var(--accent)" : "var(--border)",
+                    color: isEditing ? "var(--accent-strong)" : "var(--ink)",
+                  }}
                   title="تعديل تعليقي"
                   aria-label="تعديل تعليقي"
                 >
                   <svg
-                    width="16"
-                    height="16"
+                    width="15"
+                    height="15"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.85"
+                    strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    shapeRendering="geometricPrecision"
                     aria-hidden
                   >
-                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                    <path d="m15 5 4 4" />
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                   </svg>
                 </button>
                 <button
@@ -800,28 +803,31 @@ export function CommentsSection({
                     setDeleteConfirm(c.id);
                     setEditId(null);
                   }}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-(--accent-soft)"
-                  style={{ color: "var(--ink-muted)" }}
+                  className="no-touch-grow flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-95"
+                  style={{
+                    background: "var(--bg-soft)",
+                    borderColor: "var(--border)",
+                    color: "#b4443c",
+                  }}
                   title="حذف تعليقي"
                   aria-label="حذف تعليقي"
                 >
                   <svg
-                    width="16"
-                    height="16"
+                    width="15"
+                    height="15"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.85"
+                    strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    shapeRendering="geometricPrecision"
                     aria-hidden
                   >
                     <path d="M3 6h18" />
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    <line x1="10" y1="11" x2="10" y2="17" />
-                    <line x1="14" y1="11" x2="14" y2="17" />
+                    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
                   </svg>
                 </button>
               </div>
@@ -836,13 +842,18 @@ export function CommentsSection({
                 setReportFor(reportFor === c.id ? null : c.id);
                 setReportError(null);
               }}
-              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-(--accent-soft)"
-              style={{ color: "var(--ink-muted)" }}
+              className="no-touch-grow flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-95"
+              style={{
+                background: "var(--bg-soft)",
+                borderColor: "var(--border)",
+                color: "var(--ink-muted)",
+              }}
               title="إبلاغ عن التعليق"
               aria-label="إبلاغ عن التعليق"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" shapeRendering="geometricPrecision" aria-hidden>
-                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7" />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                <path d="M4 22v-7" />
               </svg>
             </button>
           )}
