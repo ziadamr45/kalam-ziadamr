@@ -8,43 +8,59 @@ export function BrandedLoader({ label = "جارٍ التحميل…" }: { label?
     >
       <style>{`
         .kalam-loader-reveal {
-          animation: kalam-delayed-in 0.25s ease-out 0.18s both;
+          animation: kalam-delayed-in 0.25s ease-out 0.16s both;
         }
-        .kalam-loader-aura {
-          animation: kalam-aura-pulse 1.15s ease-in-out infinite;
-        }
-        .kalam-loader-logo {
-          animation: kalam-logo-breathe 1.15s ease-in-out infinite;
+        .kalam-loader-stroke {
+          stroke-dasharray: 120 264;
+          stroke-dashoffset: 0;
+          animation: kalam-loader-trace 1.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
         }
         @keyframes kalam-delayed-in {
           from { opacity: 0; transform: translateY(6px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        @keyframes kalam-aura-pulse {
-          0%, 100% { transform: scale(0.96); opacity: 0.45; }
-          50% { transform: scale(1.06); opacity: 0.95; }
-        }
-        @keyframes kalam-logo-breathe {
-          0%, 100% { transform: scale(0.97); opacity: 0.88; }
-          50% { transform: scale(1.03); opacity: 1; }
+        @keyframes kalam-loader-trace {
+          0% { stroke-dashoffset: 384; stroke-dasharray: 42 342; }
+          50% { stroke-dashoffset: 192; stroke-dasharray: 155 229; }
+          100% { stroke-dashoffset: 0; stroke-dasharray: 42 342; }
         }
         @media (prefers-reduced-motion: reduce) {
           .kalam-loader-reveal { animation: none !important; opacity: 1 !important; }
-          .kalam-loader-aura { animation: none !important; opacity: 0.7 !important; }
-          .kalam-loader-logo { animation: none !important; opacity: 1 !important; transform: none !important; }
+          .kalam-loader-stroke { animation: none !important; stroke-dasharray: 384 0 !important; stroke-dashoffset: 0 !important; }
         }
       `}</style>
       <div className="kalam-loader-reveal flex flex-col items-center gap-6 text-center [@media(max-height:500px)]:gap-3">
-        <div className="relative flex items-center justify-center">
-          <span
-            className="kalam-loader-aura absolute inset-0 -m-3 rounded-[34%]"
-            style={{
-              background: "color-mix(in srgb, var(--accent) 18%, transparent)",
-            }}
+        <div className="relative flex h-28 w-28 items-center justify-center sm:h-32 sm:w-32 md:h-36 md:w-36 [@media(max-height:500px)]:h-20 [@media(max-height:500px)]:w-20">
+          <svg
+            viewBox="0 0 120 120"
+            className="pointer-events-none absolute inset-0 h-full w-full"
             aria-hidden
-          />
+          >
+            <rect
+              x="6"
+              y="6"
+              width="108"
+              height="108"
+              rx="34"
+              fill="none"
+              stroke="var(--border)"
+              strokeWidth="2.5"
+            />
+            <rect
+              x="6"
+              y="6"
+              width="108"
+              height="108"
+              rx="34"
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              className="kalam-loader-stroke"
+            />
+          </svg>
           <div
-            className="kalam-loader-logo relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-[32%] border shadow-lift sm:h-28 sm:w-28 md:h-32 md:w-32 [@media(max-height:500px)]:h-16 [@media(max-height:500px)]:w-16"
+            className="relative flex h-[78%] w-[78%] items-center justify-center overflow-hidden rounded-[30%] border shadow-soft"
             style={{
               background: "var(--surface)",
               borderColor: "var(--border)",

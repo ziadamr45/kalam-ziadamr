@@ -93,22 +93,34 @@
   --accent: #a16a1f;
   --accent-soft: #f5ebd3;
   --accent-strong: #84531b;
+  --on-accent: #ffffff;
+  --danger: #dc2626;
+  --warning: #b45309;
   --selection: #f5ebd3;
   --shadow-color: 28 25 23;
 }
 
 [data-theme="dark"] {
   --bg: #0b1120;
-  --bg-soft: #0e1628;
-  --surface: #131c2e;
-  --ink: #e5e3df;
+  --bg-soft: #10192b;
+  --surface: #152036;
+  --ink: #edf0f5;
   --ink-muted: #94a3b8;
-  --border: #1e293b;
-  --accent: #d9a441;
-  --accent-soft: #1f2a3f;
-  --accent-strong: #e8c87e;
-  --selection: #1f2a3f;
+  --border: #24334d;
+  --accent: #c9963b;
+  --accent-soft: #202d44;
+  --accent-strong: #e6c173;
+  --on-accent: #0b1120;
+  --danger: #f87171;
+  --warning: #fbbf24;
+  --selection: #202d44;
   --shadow-color: 0 0 0;
+}
+
+/* توحيد تباين النص فوق الأزرار والفقاعات الذهبية في الوضع الداكن عبر المنصة */
+[data-theme="dark"] [style*="background: var(--accent)"][style*="color: #fff"],
+[data-theme="dark"] [style*="background:var(--accent)"][style*="color:#fff"] {
+  color: var(--on-accent) !important;
 }
 
 .section-card-custom {
@@ -246,18 +258,25 @@ mark[data-search-hit="active"] {
   background: transparent;
 }
 
-.kalam-ptr-pulse {
-  animation: kalam-ptr-pulse 0.9s ease-in-out infinite;
+/* حركة رسم الخط الناعم لسبينر السحب للتحديث */
+.kalam-stroke-spin {
+  animation: kalam-frame-spin 1.6s linear infinite;
 }
-@keyframes kalam-ptr-pulse {
-  0%,
-  100% {
-    transform: scale(0.95);
-    opacity: 0.78;
+.kalam-stroke-dash {
+  animation: kalam-stroke-dash 1.3s ease-in-out infinite;
+}
+@keyframes kalam-stroke-dash {
+  0% {
+    stroke-dasharray: 12 120;
+    stroke-dashoffset: 0;
   }
   50% {
-    transform: scale(1.1);
-    opacity: 1;
+    stroke-dasharray: 82 120;
+    stroke-dashoffset: -28;
+  }
+  100% {
+    stroke-dasharray: 12 120;
+    stroke-dashoffset: -118;
   }
 }
 
@@ -817,8 +836,8 @@ html[data-immersion="on"] .page-chrome {
 }
 
 [data-theme="dark"] .quran-block {
-  background-color: rgba(217, 119, 6, 0.08);
-  border-right-color: rgba(217, 119, 6, 0.45);
+  background-color: rgba(201, 150, 59, 0.08);
+  border-right-color: rgba(201, 150, 59, 0.5);
 }
 [data-theme="dark"] .hadith-block {
   background-color: rgba(16, 185, 129, 0.08);
@@ -826,8 +845,8 @@ html[data-immersion="on"] .page-chrome {
 }
 [data-theme="dark"] .md-note,
 [data-theme="dark"] .md-question {
-  background-color: rgba(120, 113, 108, 0.12);
-  border-right-color: rgba(120, 113, 108, 0.45);
+  background-color: rgba(148, 163, 184, 0.08);
+  border-right-color: rgba(148, 163, 184, 0.38);
 }
 
 .md-code {

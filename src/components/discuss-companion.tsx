@@ -1086,7 +1086,7 @@ export function DiscussCompanion({
       >
         <div
           onClick={closeDrawer}
-          className={`absolute inset-0 bg-black/25 backdrop-blur-[1px] transition-opacity duration-300 dark:bg-black/60 ${
+          className={`absolute inset-0 bg-black/25 backdrop-blur-[1px] transition-opacity duration-300 dark:bg-black/65 ${
             ready ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -1127,7 +1127,12 @@ export function DiscussCompanion({
                 {unlimited || (remaining !== null && remaining > 1_000_000) ? (
                   <span
                     data-tour="discuss-quota"
-                    className="flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300"
+                    className="flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold"
+                    style={{
+                      background: "var(--accent-soft)",
+                      color: "var(--accent-strong)",
+                      borderColor: "color-mix(in srgb, var(--accent) 30%, var(--border))",
+                    }}
                     title="وصول سيادي بلا حصة — رتبة مميزة على المنصة"
                   >
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1140,12 +1145,11 @@ export function DiscussCompanion({
                   remaining !== null && (
                     <span
                       data-tour="discuss-quota"
-                      className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
-                        remaining <= 1 ? "text-red-600 dark:text-red-400" : ""
-                      }`}
+                      className="whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold tabular-nums"
                       style={{
                         background: "var(--bg-soft)",
-                        color: remaining <= 1 ? undefined : "var(--ink-muted)",
+                        borderColor: "var(--border)",
+                        color: remaining <= 1 ? "var(--danger)" : "var(--ink-muted)",
                       }}
                       title="الرسائل المتبقية في حصة هذا المقال — تتمدد حصتك مع ترقية رتبتك"
                     >
@@ -1158,18 +1162,22 @@ export function DiscussCompanion({
                   onClick={() => setFullscreen((f) => !f)}
                   aria-label={fullscreen ? "تصغير نافذة النقاش" : "توسيع نافذة النقاش لملء الشاشة"}
                   title={fullscreen ? "الوضع الجانبي" : "ملء الشاشة"}
-                  className="hidden h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-(--accent-soft) sm:inline-flex"
-                  style={{ color: fullscreen ? "var(--accent-strong)" : "var(--ink-muted)" }}
+                  className="hidden h-8 w-8 items-center justify-center rounded-full border transition-colors hover:bg-(--accent-soft) sm:inline-flex"
+                  style={{
+                    color: fullscreen ? "var(--accent-strong)" : "var(--ink-muted)",
+                    background: fullscreen ? "var(--accent-soft)" : "var(--bg-soft)",
+                    borderColor: "var(--border)",
+                  }}
                 >
                   {fullscreen ? (
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <polyline points="4 14 10 14 10 20" />
                       <polyline points="20 10 14 10 14 4" />
                       <line x1="14" y1="10" x2="21" y2="3" />
                       <line x1="3" y1="21" x2="10" y2="14" />
                     </svg>
                   ) : (
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <polyline points="15 3 21 3 21 9" />
                       <polyline points="9 21 3 21 3 15" />
                       <line x1="21" y1="3" x2="14" y2="10" />
@@ -1181,10 +1189,14 @@ export function DiscussCompanion({
                   type="button"
                   onClick={closeDrawer}
                   aria-label="إغلاق النقاش"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-(--accent-soft)"
-                  style={{ color: "var(--ink-muted)" }}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors hover:bg-(--accent-soft)"
+                  style={{
+                    color: "var(--ink-muted)",
+                    background: "var(--bg-soft)",
+                    borderColor: "var(--border)",
+                  }}
                 >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                     <path d="M18 6 6 18M6 6l12 12" />
                   </svg>
                 </button>
@@ -1329,11 +1341,11 @@ export function DiscussCompanion({
                         }
                       }}
                       className={`w-fit max-w-full cursor-pointer select-text overflow-hidden rounded-2xl px-4 py-3 text-sm leading-7 break-words [overflow-wrap:anywhere] ${
-                        m.role === "user" ? "whitespace-pre-wrap rounded-tl-sm" : "rounded-tr-sm"
+                        m.role === "user" ? "whitespace-pre-wrap rounded-tl-sm font-medium" : "rounded-tr-sm"
                       }`}
                       style={
                         m.role === "user"
-                          ? { background: "var(--accent)", color: "#fff" }
+                          ? { background: "var(--accent)", color: "var(--on-accent)" }
                           : { background: "var(--bg-soft)", color: "var(--ink)", border: "1px solid var(--border)" }
                       }
                       title="اضغط لإظهار أو إخفاء الإجراءات"
@@ -1387,10 +1399,8 @@ export function DiscussCompanion({
                           <button
                             type="button"
                             onClick={() => setConfirmRetryIdx(confirmRetryIdx === i ? null : i)}
-                            className={`flex items-center gap-1 transition-colors hover:opacity-80 ${
-                              confirmRetryIdx === i ? "text-amber-700 dark:text-amber-300" : ""
-                            }`}
-                            style={{ color: confirmRetryIdx === i ? undefined : "var(--ink-muted)" }}
+                            className="flex items-center gap-1 transition-colors hover:opacity-80"
+                            style={{ color: confirmRetryIdx === i ? "var(--warning)" : "var(--ink-muted)" }}
                             title="إعادة توليد هذا الرد — تُحسب من رصيدك كرسالة جديدة"
                           >
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1418,10 +1428,8 @@ export function DiscussCompanion({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteIdx(confirmDeleteIdx === i ? null : i)}
-                              className={`flex items-center gap-1 transition-colors hover:opacity-80 ${
-                                confirmDeleteIdx === i ? "text-red-600 dark:text-red-400" : ""
-                              }`}
-                              style={{ color: confirmDeleteIdx === i ? undefined : "var(--ink-muted)" }}
+                              className="flex items-center gap-1 transition-colors hover:opacity-80"
+                              style={{ color: confirmDeleteIdx === i ? "var(--danger)" : "var(--ink-muted)" }}
                               title="حذف هذه الرسالة وما بعدها من الحوار"
                             >
                               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1439,7 +1447,12 @@ export function DiscussCompanion({
                     {confirmRetryIdx === i && !sending && (
                       <div
                         data-confirm-box="true"
-                        className="mt-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-800 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-300"
+                        className="mt-2 rounded-xl border px-3 py-2 text-[11px] font-semibold"
+                        style={{
+                          borderColor: "color-mix(in srgb, var(--warning) 40%, transparent)",
+                          background: "color-mix(in srgb, var(--warning) 10%, transparent)",
+                          color: "var(--warning)",
+                        }}
                       >
                         <p>إعادة المحاولة تحذف هذا الرد وما بعده وتُحسب من رصيدك كرسالة جديدة</p>
                         <div className="mt-1.5 flex items-center gap-3">
@@ -1464,7 +1477,12 @@ export function DiscussCompanion({
                     {confirmDeleteIdx === i && !sending && (
                       <div
                         data-confirm-box="true"
-                        className="mt-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3 py-2 text-[11px] font-semibold text-red-700 dark:border-red-400/35 dark:bg-red-400/10 dark:text-red-300"
+                        className="mt-2 rounded-xl border px-3 py-2 text-[11px] font-semibold"
+                        style={{
+                          borderColor: "color-mix(in srgb, var(--danger) 40%, transparent)",
+                          background: "color-mix(in srgb, var(--danger) 10%, transparent)",
+                          color: "var(--danger)",
+                        }}
                       >
                         <p>سيتم حذف هذه الرسالة وما بعدها من الحوار — الرصيد المخصوم لا يُسترد</p>
                         <div className="mt-1.5 flex items-center justify-end gap-3">
@@ -1487,7 +1505,7 @@ export function DiscussCompanion({
                     )}
 
                     {editing === i && (
-                      <p className="mt-1 text-[10px] font-semibold leading-4 text-amber-700 dark:text-amber-300">
+                      <p className="mt-1 text-[10px] font-semibold leading-4" style={{ color: "var(--warning)" }}>
                         وضع التعديل — أرسل النص الجديد وسيُحذف ما بعد هذه الرسالة
                       </p>
                     )}
@@ -1522,7 +1540,7 @@ export function DiscussCompanion({
               )}
 
               {error && (
-                <p className="text-center text-xs font-semibold text-red-600 dark:text-red-400" role="alert">
+                <p className="text-center text-xs font-semibold" style={{ color: "var(--danger)" }} role="alert">
                   {error}
                 </p>
               )}
@@ -1535,7 +1553,14 @@ export function DiscussCompanion({
           >
             <div className={fullscreen ? "mx-auto max-w-3xl" : ""}>
               {editing !== null && (
-                <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-800 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-300">
+                <div
+                  className="mb-2 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold"
+                  style={{
+                    borderColor: "color-mix(in srgb, var(--warning) 40%, transparent)",
+                    background: "color-mix(in srgb, var(--warning) 10%, transparent)",
+                    color: "var(--warning)",
+                  }}
+                >
                   <span>أنت تعدّل رسالة سابقة — إرسالها يحذف ما بعدها وتُحسب من رصيدك كرسالة جديدة</span>
                   <button
                     type="button"
@@ -1626,7 +1651,7 @@ export function DiscussCompanion({
                     disabled={(exhausted && !unlimited) || !input.trim()}
                     aria-label="إرسال الرسالة"
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full shadow-soft transition-all hover:scale-105 disabled:opacity-40 disabled:hover:scale-100"
-                    style={{ background: "var(--accent)", color: "#fff" }}
+                    style={{ background: "var(--accent)", color: "var(--on-accent)" }}
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="-scale-x-100">
                       <path d="m22 2-7 20-4-9-9-4Z" />

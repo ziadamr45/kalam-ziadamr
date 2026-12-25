@@ -10,21 +10,20 @@ import "./globals.css";
 import "./print.css";
 import { Providers } from "@/components/providers";
 import { ScrollToTop } from "@/components/scroll-to-top";
-import { auth } from "@/lib/auth";
 
 const amiri = Amiri({
   subsets: ["arabic", "latin"],
   weight: ["400", "700"],
   style: ["normal", "italic"],
   variable: "--font-next-body",
-  display: "block",
+  display: "swap",
 });
 
 const readex = Readex_Pro({
   subsets: ["arabic", "latin"],
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-next-ui",
-  display: "block",
+  display: "swap",
 });
 
 /* خط الرسم العثماني الفاخر للآيات القرآنية */
@@ -119,7 +118,7 @@ export const viewport: Viewport = {
 const themeNoFlashScript = `(function(){try{var t=localStorage.getItem('kalam_theme');if(!t){var m=document.cookie.match(/(?:^|; )kalam_theme=(light|dark)/);t=m?m[1]:'light';}if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.classList.add('dark');}}catch(e){}})();`;
 
 /** سكربت ما قبل أول رسم لتفضيلات القراءة */
-const readerPrefsNoFlashScript = `(function(){try{if(localStorage.getItem('kalam_tashkeel')==='on')document.documentElement.setAttribute('data-tashkeel-pref','on');if(localStorage.getItem('kalam_immersion')==='on'&&location.pathname.indexOf('/article/')===0)document.documentElement.setAttribute('data-immersion','on');}catch(e){}})();`;
+const readerPrefsNoFlashScript = `(function(){try{if(localStorage.getItem('kalam_tashkeel')==='on')document.documentElement.setAttribute('data-tashkeel-pref','on');if(localStorage.getItem('kalam_immersion')==='on'&&(location.pathname.indexOf('/article/')===0||location.pathname.indexOf('/a/')===0))document.documentElement.setAttribute('data-immersion','on');}catch(e){}})();`;
 
 /** حارس chunks بعد النشر */
 const chunkLoadGuardScript = `(function(){function r(){var n=Date.now();try{var l=+sessionStorage.getItem('kalam_chunk_reload')||0;if(n-l<300000)return;sessionStorage.setItem('kalam_chunk_reload',String(n));}catch(e){}location.reload();}window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t!==window&&t.tagName==='SCRIPT'&&typeof t.src==='string'&&t.src.indexOf('/_next/')!==-1){r();return;}var m=(e&&e.message)||'';if(/ChunkLoadError|dynamically imported module|Loading chunk|reading 'call'/.test(m))r();},true);window.addEventListener('unhandledrejection',function(e){var m='';try{m=String((e.reason&&e.reason.message)||e.reason||'');}catch(x){}if(/ChunkLoadError|dynamically imported module|Loading chunk|reading 'call'/.test(m))r();});})();`;
@@ -127,10 +126,10 @@ const chunkLoadGuardScript = `(function(){function r(){var n=Date.now();try{var 
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [{ name, desc }, initialSession] = await Promise.all([
-    getMeta(),
-    auth().catch(() => null),
-  ]);
+  /* عدم استدعاء auth() في الجذر يحرّر كل صفحات المقالات والأقسام والرئيسية
+     لكاش Edge / ISR الفوري بدل تحويل الموقع كله إلى SSR ديناميكي بطيء —
+     بينما SessionProvider داخل Providers يقرأ الجلسة على العميل فورًا. */
+  const { name, desc } = await getMeta();
   const websiteJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -173,7 +172,7 @@ export default async function RootLayout({
           height={3}
           showSpinner={false}
         />
-        <Providers session={initialSession}>
+        <Providers>
           <ScrollToTop />
           {children}
         </Providers>
