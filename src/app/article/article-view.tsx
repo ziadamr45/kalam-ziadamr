@@ -230,7 +230,12 @@ export async function ArticleView({ article }: { article: ArticleWithSection }) 
           />
 
           {siteCfg.AI_DISCUSS_ENABLED && (
-            <DiscussCompanion articleId={article.id} articleTitle={article.title} />
+            <DiscussCompanion
+              articleId={article.id}
+              articleTitle={article.title}
+              articleShortCode={article.shortCode ?? null}
+              articleSlug={article.slug}
+            />
           )}
 
           <div className="page-chrome no-print mt-10 border-t pt-8" style={{ borderColor: "var(--border)" }}>

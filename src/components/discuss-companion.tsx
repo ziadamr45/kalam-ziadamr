@@ -17,11 +17,11 @@ const STARTER_CHIPS = [
 
 function BrandIcon({ href }: { href: string }) {
   const lower = href.toLowerCase();
-  const base = { width: 13, height: 13, viewBox: "0 0 24 24", className: "shrink-0", "aria-hidden": true as const };
+  const base = { width: 13, height: 13, viewBox: "0 0 24 24", "aria-hidden": true as const };
 
   if (lower.startsWith("mailto:")) {
     return (
-      <svg {...base} fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+      <svg {...base} className="shrink-0" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
         <rect x="2" y="4" width="20" height="16" rx="2" />
         <path d="m22 7-10 6L2 7" />
       </svg>
@@ -29,28 +29,28 @@ function BrandIcon({ href }: { href: string }) {
   }
   if (/wa\.me|whatsapp\.com/.test(lower)) {
     return (
-      <svg {...base} fill="currentColor" style={{ color: "#16a34a" }}>
-        <path d="M17.5 14.4c-.3-.1-1.7-.9-2-1s-.5-.1-.7.2-.8 1-.9 1.2-.3.2-.6.1a8.2 8.2 0 0 1-2.4-1.5 9 9 0 0 1-1.7-2.1c-.2-.3 0-.5.1-.6l.4-.5.3-.5a.6.6 0 0 0 0-.6L9.1 7c-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.8.4s-1 1-1 2.4 1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4.9 2.9.8 3.4.7s1.7-.7 1.9-1.3.2-1.2.2-1.3-.2-.2-.5-.4ZM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z" />
+      <svg {...base} fill="currentColor" className="shrink-0 text-[#16a34a] dark:text-[#4ade80]">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
       </svg>
     );
   }
   if (/t\.me|telegram\.me|telegram\.org/.test(lower)) {
     return (
-      <svg {...base} fill="currentColor" style={{ color: "#0284c7" }}>
+      <svg {...base} fill="currentColor" className="shrink-0 text-[#0284c7] dark:text-[#38bdf8]">
         <path d="M21.9 4.3c.3-1.2-.5-1.8-1.6-1.4L2.9 9.7c-1.2.5-1.2 1.2-.2 1.5l4.5 1.4 10.4-6.5c.5-.3.9-.1.6.2L9.7 13.9l-.3 4.8c.4 0 .6-.2.9-.5l2.2-2.1 4.5 3.3c.8.5 1.4.2 1.6-.8l3.3-14.3Z" />
       </svg>
     );
   }
   if (/facebook\.com|fb\.com|fb\.watch/.test(lower)) {
     return (
-      <svg {...base} fill="currentColor" style={{ color: "#1877f2" }}>
+      <svg {...base} fill="currentColor" className="shrink-0 text-[#1877f2] dark:text-[#60a5fa]">
         <path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12Z" />
       </svg>
     );
   }
   if (/instagram\.com/.test(lower)) {
     return (
-      <svg {...base} fill="none" stroke="currentColor" strokeWidth="2.1" style={{ color: "#db2777" }}>
+      <svg {...base} fill="none" stroke="currentColor" strokeWidth="2.1" className="shrink-0 text-[#db2777] dark:text-[#f472b6]">
         <rect x="3" y="3" width="18" height="18" rx="5" />
         <circle cx="12" cy="12" r="4" />
         <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
@@ -59,55 +59,55 @@ function BrandIcon({ href }: { href: string }) {
   }
   if (/youtube\.com|youtu\.be/.test(lower)) {
     return (
-      <svg {...base} fill="currentColor" style={{ color: "#dc2626" }}>
+      <svg {...base} fill="currentColor" className="shrink-0 text-[#dc2626] dark:text-[#f87171]">
         <path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8ZM10 15V9l5.2 3L10 15Z" />
       </svg>
     );
   }
   if (/tiktok\.com/.test(lower)) {
     return (
-      <svg {...base} fill="currentColor">
+      <svg {...base} className="shrink-0" fill="currentColor">
         <path d="M19.6 6.7a4.8 4.8 0 0 1-3.4-1.6 4.7 4.7 0 0 1-1.3-3.1h-3.1v13.2a2.6 2.6 0 1 1-2.6-2.6c.3 0 .6 0 .8.1V9.5a5.7 5.7 0 1 0 4.9 5.7V8.6a7.8 7.8 0 0 0 4.7 1.5V6.7Z" />
       </svg>
     );
   }
   if (/github\.com/.test(lower)) {
     return (
-      <svg {...base} fill="currentColor">
+      <svg {...base} className="shrink-0" fill="currentColor">
         <path d="M12 1.5A10.5 10.5 0 0 0 8.7 22c.5.1.7-.2.7-.5v-1.8c-2.9.6-3.5-1.4-3.5-1.4-.5-1.2-1.2-1.5-1.2-1.5-.9-.7.1-.7.1-.7 1 .1 1.6 1.1 1.6 1.1.9 1.6 2.5 1.1 3.1.9.1-.7.4-1.1.7-1.4-2.3-.3-4.8-1.2-4.8-5.1 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .9-.3 2.8 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.7.7 1 1.6 1 2.7 0 3.9-2.4 4.8-4.7 5.1.4.3.7.9.7 1.9V21.5c0 .3.2.6.7.5A10.5 10.5 0 0 0 12 1.5Z" />
       </svg>
     );
   }
   if (/dev\.to/.test(lower)) {
     return (
-      <svg {...base} fill="currentColor">
+      <svg {...base} className="shrink-0" fill="currentColor">
         <path d="M7.4 10.7c-.2-.2-.5-.3-.9-.3h-1v3.2h1c.4 0 .7-.1.9-.3.2-.2.3-.6.3-1.3s-.1-1.1-.3-1.3ZM20 3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM9.2 14.5c-.5.5-1.2.8-2.2.8H4V8.7h3c1 0 1.7.3 2.2.8.5.5.7 1.4.7 2.5s-.2 2-.7 2.5Zm5.2-4.2h-2.5v1.1h1.8V13h-1.8v1.1h2.5v1.2h-3.1c-.4 0-.7-.3-.7-.7V9.4c0-.4.3-.7.7-.7h3.1v1.6Zm4.2 4.4c-.2.5-.7.7-1.2.5s-.5-.2-.6-.5L15 8.7h1.5l1.3 4.6 1.3-4.6h1.5l-2 6Z" />
       </svg>
     );
   }
   if (/snapchat\.com/.test(lower)) {
     return (
-      <svg {...base} fill="currentColor" style={{ color: "#ca8a04" }}>
+      <svg {...base} fill="currentColor" className="shrink-0 text-[#ca8a04] dark:text-[#facc15]">
         <path d="M12.1 2c-2.6 0-4.9 1.6-5.2 4.4-.1 1 0 2.1.1 3l-.9-.4c-.5-.2-1.1 0-1.2.5s.1.9.6 1.1l1.4.5c-.5 1.7-1.6 3.1-3.3 3.7-.4.1-.6.6-.4 1 .2.5 1 .9 2.2 1.1.1.2.2.8.5 1 .3.2.8.1 1.4.1 1.1 0 1.8.8 2.8 1.2a3.3 3.3 0 0 0 3.7 0c1-.4 1.7-1.2 2.8-1.2.6 0 1.1.1 1.4-.1.3-.2.4-.8.5-1 1.2-.2 2-.6 2.2-1.1.2-.4 0-.9-.4-1-1.7-.6-2.8-2-3.3-3.7l1.4-.5c.5-.2.7-.6.6-1.1s-.7-.7-1.2-.5l-.9.4c.1-.9.2-2 .1-3-.3-2.8-2.6-4.4-5.1-4.4Z" />
       </svg>
     );
   }
   if (/linkedin\.com/.test(lower)) {
     return (
-      <svg {...base} fill="currentColor" style={{ color: "#0a66c2" }}>
+      <svg {...base} fill="currentColor" className="shrink-0 text-[#0a66c2] dark:text-[#60a5fa]">
         <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" />
       </svg>
     );
   }
   if (/x\.com|twitter\.com/.test(lower)) {
     return (
-      <svg {...base} fill="currentColor">
+      <svg {...base} className="shrink-0" fill="currentColor">
         <path d="M18.2 2.25h3.3l-7.2 8.26L22.8 21.75h-6.7l-5.2-6.83-6 6.83H1.6l7.7-8.84L1.2 2.25h6.8l4.7 6.24 5.5-6.24Zm-1.2 17.5h1.8L7.1 4.13H5.1L17 19.75Z" />
       </svg>
     );
   }
   return (
-    <svg {...base} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg {...base} className="shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
       <path d="M2 12h20" />
       <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z" />
@@ -455,9 +455,13 @@ function sameChatLists(a: ChatMessage[], b: ChatMessage[]): boolean {
 export function DiscussCompanion({
   articleId,
   articleTitle,
+  articleShortCode,
+  articleSlug,
 }: {
   articleId: string;
   articleTitle: string;
+  articleShortCode?: string | null;
+  articleSlug?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -814,8 +818,14 @@ export function DiscussCompanion({
     const m = messages[idx];
     if (!m) return;
     try {
-      const shareUrl =
-        typeof window !== "undefined" ? window.location.href.split("#")[0] : "";
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const shareUrl = origin
+        ? articleShortCode
+          ? `${origin}/a/${articleShortCode}`
+          : articleSlug
+            ? `${origin}/article/${encodeURIComponent(articleSlug)}`
+            : window.location.href.split("#")[0]
+        : "";
       const footer =
         m.role === "model"
           ? `\n\n— من محاورة مقال «${articleTitle}» عبر منصة كلام له لازمة${shareUrl ? `\n${shareUrl}` : ""}`
@@ -1076,20 +1086,24 @@ export function DiscussCompanion({
       >
         <div
           onClick={closeDrawer}
-          className={`absolute inset-0 bg-black/20 transition-opacity duration-300 ${
+          className={`absolute inset-0 bg-black/25 backdrop-blur-[1px] transition-opacity duration-300 dark:bg-black/60 ${
             ready ? "opacity-100" : "opacity-0"
           }`}
         />
 
         <aside
-          className={`absolute inset-y-0 left-0 flex w-full flex-col shadow-2xl transition-all duration-300 ease-out ${
+          className={`absolute inset-y-0 left-0 flex w-full flex-col border-r shadow-2xl transition-all duration-300 ease-out ${
             fullscreen ? "max-w-full" : "max-w-md"
           } ${ready ? "translate-x-0" : "-translate-x-full"}`}
-          style={{ background: "var(--surface)" }}
+          style={{
+            background: "var(--surface)",
+            color: "var(--ink)",
+            borderColor: "var(--border)",
+          }}
         >
           <header
             className="border-b px-4 py-2.5"
-            style={{ borderColor: "var(--border)" }}
+            style={{ borderColor: "var(--border)", background: "var(--surface)" }}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
@@ -1113,12 +1127,7 @@ export function DiscussCompanion({
                 {unlimited || (remaining !== null && remaining > 1_000_000) ? (
                   <span
                     data-tour="discuss-quota"
-                    className="flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
-                    style={{
-                      background: "rgba(245, 158, 11, 0.1)",
-                      color: "#D97706",
-                      borderColor: "rgba(245, 158, 11, 0.25)",
-                    }}
+                    className="flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300"
                     title="وصول سيادي بلا حصة — رتبة مميزة على المنصة"
                   >
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1131,10 +1140,12 @@ export function DiscussCompanion({
                   remaining !== null && (
                     <span
                       data-tour="discuss-quota"
-                      className="whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums"
+                      className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                        remaining <= 1 ? "text-red-600 dark:text-red-400" : ""
+                      }`}
                       style={{
                         background: "var(--bg-soft)",
-                        color: remaining <= 1 ? "#DC2626" : "var(--ink-muted)",
+                        color: remaining <= 1 ? undefined : "var(--ink-muted)",
                       }}
                       title="الرسائل المتبقية في حصة هذا المقال — تتمدد حصتك مع ترقية رتبتك"
                     >
@@ -1376,8 +1387,10 @@ export function DiscussCompanion({
                           <button
                             type="button"
                             onClick={() => setConfirmRetryIdx(confirmRetryIdx === i ? null : i)}
-                            className="flex items-center gap-1 transition-colors hover:opacity-80"
-                            style={{ color: confirmRetryIdx === i ? "#D97706" : "var(--ink-muted)" }}
+                            className={`flex items-center gap-1 transition-colors hover:opacity-80 ${
+                              confirmRetryIdx === i ? "text-amber-700 dark:text-amber-300" : ""
+                            }`}
+                            style={{ color: confirmRetryIdx === i ? undefined : "var(--ink-muted)" }}
                             title="إعادة توليد هذا الرد — تُحسب من رصيدك كرسالة جديدة"
                           >
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1405,8 +1418,10 @@ export function DiscussCompanion({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteIdx(confirmDeleteIdx === i ? null : i)}
-                              className="flex items-center gap-1 transition-colors hover:opacity-80"
-                              style={{ color: confirmDeleteIdx === i ? "#DC2626" : "var(--ink-muted)" }}
+                              className={`flex items-center gap-1 transition-colors hover:opacity-80 ${
+                                confirmDeleteIdx === i ? "text-red-600 dark:text-red-400" : ""
+                              }`}
+                              style={{ color: confirmDeleteIdx === i ? undefined : "var(--ink-muted)" }}
                               title="حذف هذه الرسالة وما بعدها من الحوار"
                             >
                               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1424,12 +1439,7 @@ export function DiscussCompanion({
                     {confirmRetryIdx === i && !sending && (
                       <div
                         data-confirm-box="true"
-                        className="mt-2 rounded-xl border px-3 py-2 text-[11px] font-semibold"
-                        style={{
-                          borderColor: "rgba(245,158,11,0.4)",
-                          background: "rgba(245,158,11,0.08)",
-                          color: "#D97706",
-                        }}
+                        className="mt-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-800 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-300"
                       >
                         <p>إعادة المحاولة تحذف هذا الرد وما بعده وتُحسب من رصيدك كرسالة جديدة</p>
                         <div className="mt-1.5 flex items-center gap-3">
@@ -1454,12 +1464,7 @@ export function DiscussCompanion({
                     {confirmDeleteIdx === i && !sending && (
                       <div
                         data-confirm-box="true"
-                        className="mt-2 rounded-xl border px-3 py-2 text-[11px] font-semibold"
-                        style={{
-                          borderColor: "rgba(220,38,38,0.35)",
-                          background: "rgba(220,38,38,0.07)",
-                          color: "#DC2626",
-                        }}
+                        className="mt-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3 py-2 text-[11px] font-semibold text-red-700 dark:border-red-400/35 dark:bg-red-400/10 dark:text-red-300"
                       >
                         <p>سيتم حذف هذه الرسالة وما بعدها من الحوار — الرصيد المخصوم لا يُسترد</p>
                         <div className="mt-1.5 flex items-center justify-end gap-3">
@@ -1482,7 +1487,7 @@ export function DiscussCompanion({
                     )}
 
                     {editing === i && (
-                      <p className="mt-1 text-[10px] font-semibold leading-4" style={{ color: "#D97706" }}>
+                      <p className="mt-1 text-[10px] font-semibold leading-4 text-amber-700 dark:text-amber-300">
                         وضع التعديل — أرسل النص الجديد وسيُحذف ما بعد هذه الرسالة
                       </p>
                     )}
@@ -1517,24 +1522,20 @@ export function DiscussCompanion({
               )}
 
               {error && (
-                <p className="text-center text-xs font-semibold" style={{ color: "#DC2626" }} role="alert">
+                <p className="text-center text-xs font-semibold text-red-600 dark:text-red-400" role="alert">
                   {error}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="border-t p-3" style={{ borderColor: "var(--border)" }}>
+          <div
+            className="border-t p-3"
+            style={{ borderColor: "var(--border)", background: "var(--surface)" }}
+          >
             <div className={fullscreen ? "mx-auto max-w-3xl" : ""}>
               {editing !== null && (
-                <div
-                  className="mb-2 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold"
-                  style={{
-                    borderColor: "rgba(245,158,11,0.4)",
-                    background: "rgba(245,158,11,0.08)",
-                    color: "#D97706",
-                  }}
-                >
+                <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-800 dark:border-amber-400/35 dark:bg-amber-400/10 dark:text-amber-300">
                   <span>أنت تعدّل رسالة سابقة — إرسالها يحذف ما بعدها وتُحسب من رصيدك كرسالة جديدة</span>
                   <button
                     type="button"
@@ -1593,8 +1594,12 @@ export function DiscussCompanion({
                         ? "عدّل رسالتك ثم أرسل.."
                         : "اسأل أو ناقش بهدوء واحترام.."
                   }
-                  className="max-h-28 min-h-[44px] flex-1 resize-none overflow-y-auto rounded-xl border bg-transparent px-3 py-2.5 text-sm leading-6 outline-hidden transition-colors focus:border-(--accent) disabled:opacity-50"
-                  style={{ borderColor: "var(--border)", color: "var(--ink)" }}
+                  className="max-h-28 min-h-[44px] flex-1 resize-none overflow-y-auto rounded-xl border px-3 py-2.5 text-sm leading-6 outline-hidden transition-colors placeholder:opacity-65 focus:border-(--accent) disabled:opacity-50"
+                  style={{
+                    borderColor: "var(--border)",
+                    background: "var(--bg-soft)",
+                    color: "var(--ink)",
+                  }}
                 />
                 {sending ? (
                   <button
@@ -1629,7 +1634,7 @@ export function DiscussCompanion({
                   </button>
                 )}
               </div>
-              <p className="select-none py-1.5 text-center text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="select-none py-1.5 text-center text-xs" style={{ color: "var(--ink-muted)" }}>
                 {cfgDisclaimer}
               </p>
             </div>
