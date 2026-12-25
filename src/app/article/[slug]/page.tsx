@@ -229,6 +229,7 @@ export default async function ArticlePage({
             article={{
               id: article.id,
               slug: article.slug,
+              shortCode: article.shortCode,
               title: article.title,
               summary: article.summary,
               content: article.content,
