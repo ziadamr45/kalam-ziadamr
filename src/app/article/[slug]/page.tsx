@@ -154,7 +154,7 @@ export default async function ArticlePage({
             )}
             <div className="print-cover-title">{article.title}</div>
             <div className="print-cover-meta">
-              فريق كلام له لازمة — {formatArabicDate(article.publishedAt)} — مدة القراءة المتوقعة:{" "}
+              فريق كلام له لازمة · {formatArabicDate(article.publishedAt)} · مدة القراءة المتوقعة:{" "}
               {formatReadingTime(article.readingTimeSec)}
             </div>
             <div className="print-cover-rule" aria-hidden />
@@ -313,7 +313,7 @@ export default async function ArticlePage({
           ) : (
             <section className="page-chrome no-print mt-12 border-t pt-10 text-center" style={{ borderColor: "var(--border)" }}>
               <p className="rounded-2xl border border-dashed px-6 py-8 text-sm leading-8" style={{ color: "var(--ink-muted)", borderColor: "var(--border)" }}>
-                الحوار متوقف مؤقتًا بقرار إداري.. القراءة متاحة كالعادة —
+                الحوار متوقف مؤقتًا بقرار إداري. القراءة متاحة كالعادة،
                 <br />
                 وسيعود الكلام حين تكون له لازمة.
               </p>
@@ -321,8 +321,8 @@ export default async function ArticlePage({
           )}
           <div className="print-only print-colophon" aria-hidden>
             <div className="print-colophon-ornament">✦</div>
-            <p className="print-colophon-line">انتهت هذه النسخة — قراءة هادئة تكون لها لازمة</p>
-            <p className="print-colophon-brand">منصة كلام له لازمة — {article.title}</p>
+            <p className="print-colophon-line">انتهت هذه النسخة، قراءة هادئة تكون لها لازمة</p>
+            <p className="print-colophon-brand">منصة كلام له لازمة · {article.title}</p>
             <p className="print-colophon-url">{`${siteUrl.replace(/^https?:\/\//, "")}/article/${article.slug}`}</p>
           </div>
         </article>
