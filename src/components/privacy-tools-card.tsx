@@ -7,7 +7,7 @@ import { useDialogs } from "@/components/ui/dialogs";
 /**
  * أدوات الخصوصية والتجربة — تبويب «الإعدادات والتفضيلات»:
  * - مسح سجل البحث الخاص بالحساب (وعد الخصوصية: سجلك بيدك وحدك).
- * - إعادة عرض بطاقة الترحيب وتلميحات الزيارة الأولى فورًا دون إعادة تحميل الصفحة.
+ * - إعادة عرض الترحيب والجولة التعريفية للأقسام فورًا دون إعادة تحميل الصفحة.
  */
 
 export function PrivacyToolsCard() {
@@ -38,15 +38,15 @@ export function PrivacyToolsCard() {
 
   const replayTour = async () => {
     const ok = await confirm({
-      title: "إعادة عرض الترحيب",
-      body: "ستظهر بطاقة الترحيب من جديد مباشرةً في هذه الصفحة، وستُعاد تلميحات الزيارة الأولى بلطف. هل تريد المتابعة؟",
-      confirmLabel: "نعم، اعرضها",
+      title: "إعادة الجولة التعريفية",
+      body: "ستظهر بطاقة الترحيب من جديد مباشرةً في هذه الصفحة، وستُعاد تلميحات الجولة التعريفية عند دخول الأقسام كما في زيارتك الأولى. هل تريد المتابعة؟",
+      confirmLabel: "نعم، أعِد الجولة",
     });
     if (!ok) return;
     setBusy("tour");
     try {
       const res = await fetch("/api/onboarding", { method: "DELETE" });
-      if (!res.ok) throw new Error("تعذر تجهيز الترحيب — جرّب مرة أخرى");
+      if (!res.ok) throw new Error("تعذر تجهيز الجولة — جرّب مرة أخرى");
       try {
         for (let i = window.localStorage.length - 1; i >= 0; i--) {
           const k = window.localStorage.key(i);
@@ -72,7 +72,7 @@ export function PrivacyToolsCard() {
         الخصوصية والتجربة
       </h2>
       <p className="mt-1 text-xs leading-6" style={{ color: "var(--ink-muted)" }}>
-        سجلك وتجربتك بيدك وحدك — امسح ما تريد وأعِد عرض الترحيب متى أحببت.
+        سجلك وتجربتك بيدك وحدك — امسح ما تريد وأعِد الجولة التعريفية متى أحببت.
       </p>
 
       <div className="mt-4 space-y-3">
@@ -98,10 +98,10 @@ export function PrivacyToolsCard() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3" style={{ borderColor: "var(--border)" }}>
           <div className="min-w-0">
             <p className="text-xs font-bold" style={{ color: "var(--ink)" }}>
-              بطاقة الترحيب
+              الترحيب والجولة التعريفية
             </p>
             <p className="mt-0.5 text-[11px] leading-5" style={{ color: "var(--ink-muted)" }}>
-              أعِد عرض بطاقة الترحيب التعريفية وتلميحات الزيارة الأولى متى شئت.
+              أعِد عرض بطاقة الترحيب والجولة الإرشادية للأقسام كما في زيارتك الأولى.
             </p>
           </div>
           <button
@@ -110,7 +110,7 @@ export function PrivacyToolsCard() {
             className="rounded-xl border px-4 py-2 text-[11px] font-bold transition-transform active:scale-[0.98] disabled:opacity-50"
             style={{ borderColor: "var(--border)", color: "var(--accent-strong)" }}
           >
-            {busy === "tour" ? "جارٍ التجهيز.." : "إعادة عرض الترحيب"}
+            {busy === "tour" ? "جارٍ التجهيز.." : "إعادة الجولة التعريفية"}
           </button>
         </div>
       </div>

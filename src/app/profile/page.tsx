@@ -61,7 +61,7 @@ function formatLoginDeviceTitle(l: { deviceType: string | null; browser: string 
 const RANK_STAGE_PERKS: Record<string, string[]> = {
   "قارئ متأمل": ["٦ رسائل/مقال للمحاور", "إطار «سطرك الأول» عند ٢٥ نقطة"],
   "محاور واعد": ["٦ رسائل/مقال للمحاور", "إطار «مدادك الرصين»"],
-  "عقل رصين": ["٩ رسائل/مقال للمحاور", "إطار «غصن أثرك»", "إطار «كلمتك لها لازمة» عند ٢٥٠"],
+  "عقل رصين": ["٩ رسائل/مقال للمحاور", "إطار «غصن أثرك»", "إطار «حبر أصالتك» عند ٢٥٠"],
   "أهل الكلمة": ["١٢ رسالة/مقال للمحاور", "إطار «منارة فكرك»", "قناة المقترحات الخاصة"],
 };
 
@@ -197,7 +197,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const progress = next
     ? Math.min(100, Math.round(((user.impactScore - prevMin) / (next.min - prevMin)) * 100))
     : 100;
-  const hasHibrAsala = user.impactScore >= 500;
+  const hasKalamLazma = user.impactScore >= 500;
   const hasRoyalSeal = Boolean(user.isVerified || user.isVip || user.impactScore >= 700);
 
   return (
@@ -542,7 +542,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[11px] leading-5" style={{ borderColor: "var(--border)", background: "var(--bg-soft)", color: "var(--ink-muted)" }}>
               <span>
                 <strong style={{ color: "var(--ink)" }}>إطارات تقديرية إضافية بعد الرتب:</strong>{" "}
-                «حبر أصالتك» عند ٥٠٠+ نقطة {hasHibrAsala ? "(مفتوح لك ✓)" : ""}، و«ختم ثقتك» لحاملي التوثيق أو VIP أو ٧٠٠+ نقطة {hasRoyalSeal ? "(مفتوح لك ✓)" : ""}.
+                «كلمتك لها لازمة» عند ٥٠٠+ نقطة {hasKalamLazma ? "(مفتوح لك ✓)" : ""}، و«ختم ثقتك» لحاملي التوثيق أو VIP أو ٧٠٠+ نقطة {hasRoyalSeal ? "(مفتوح لك ✓)" : ""}.
               </span>
               <Link
                 href="/profile?tab=settings#frames"
@@ -593,8 +593,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             },
             {
               selector: "[data-tour='settings-privacy']",
-              title: "الخصوصية وإعادة الترحيب",
-              text: "ومن هنا تمسح سجل بحثك أو تعيد عرض بطاقة الترحيب متى شئت.",
+              title: "الخصوصية والجولة التعريفية",
+              text: "ومن هنا تمسح سجل بحثك أو تعيد الجولة التعريفية متى شئت.",
             },
           ]}
         />

@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
-import { getAvatarFrameMeta } from "@/lib/avatar-frames";
-import { FrameGlyph } from "@/components/avatar-frame";
+import { FramedAvatar } from "@/components/avatar-frame";
 
 const AVATAR_CACHE_KEY = "kalam_avatar_cache";
 type CachedAvatar = {
@@ -45,6 +43,23 @@ export function AccountMenu() {
     } catch {}
   }, []);
 
+  /* تحديث فوري في الهيدر لحظة تبديل الإطار من صفحة الإعدادات */
+  useEffect(() => {
+    const onFrameUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ avatarFrame?: string | null }>).detail;
+      const nextFrame = detail?.avatarFrame ?? null;
+      setCached((prev) => {
+        const updated: CachedAvatar = { ...(prev ?? {}), avatarFrame: nextFrame };
+        try {
+          window.localStorage.setItem(AVATAR_CACHE_KEY, JSON.stringify(updated));
+        } catch {}
+        return updated;
+      });
+    };
+    window.addEventListener("kalam:frame-updated", onFrameUpdated);
+    return () => window.removeEventListener("kalam:frame-updated", onFrameUpdated);
+  }, []);
+
   useEffect(() => {
     if (status === "authenticated" && session?.user) {
       const base: CachedAvatar = {
@@ -55,7 +70,7 @@ export function AccountMenu() {
       };
       setCached((prev) => ({
         ...base,
-        avatarFrame: sessionFrame ?? prev?.avatarFrame ?? null,
+        avatarFrame: prev?.avatarFrame !== undefined ? prev.avatarFrame : sessionFrame,
       }));
       fetch("/api/profile", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
@@ -71,7 +86,7 @@ export function AccountMenu() {
             name: p?.customName || p?.name || base.name,
             image: p?.customImage || p?.image || base.image,
             email: base.email,
-            avatarFrame: p?.avatarFrame ?? sessionFrame ?? null,
+            avatarFrame: p?.avatarFrame !== undefined ? p.avatarFrame : sessionFrame,
           };
           setCached(next);
           try {
@@ -133,10 +148,8 @@ export function AccountMenu() {
     name: cached?.name ?? session?.user?.name ?? null,
     image: cached?.image ?? session?.user?.image ?? null,
     email: cached?.email ?? session?.user?.email ?? null,
-    avatarFrame: sessionFrame ?? cached?.avatarFrame ?? null,
+    avatarFrame: cached?.avatarFrame !== undefined ? cached.avatarFrame : sessionFrame,
   };
-  const frame = getAvatarFrameMeta(u.avatarFrame);
-  const hasCustomFrame = frame.id !== "none";
 
   return (
     <div className="relative" ref={menuRef}>
@@ -146,51 +159,15 @@ export function AccountMenu() {
         aria-expanded={open}
         title={u.name || "حسابي"}
         data-tour="account-avatar"
-        className="relative flex h-8 w-8 items-center justify-center self-center rounded-full transition-all duration-300 hover:scale-110"
+        className="relative flex h-9 w-9 items-center justify-center self-center rounded-full transition-all duration-300 hover:scale-105"
       >
-        <span className="relative flex h-7 w-7 items-center justify-center">
-          <span
-            className={`flex h-full w-full items-center justify-center overflow-hidden rounded-full ${
-              hasCustomFrame ? "p-[2px]" : "border"
-            }`}
-            style={
-              hasCustomFrame
-                ? { background: frame.ringBackground, boxShadow: frame.ringGlow }
-                : { borderColor: open ? "var(--accent)" : "var(--border)" }
-            }
-          >
-            {u.image ? (
-              <Image
-                src={u.image}
-                alt={u.name || "صورة الحساب"}
-                width={28}
-                height={28}
-                referrerPolicy="no-referrer"
-                className={`block h-full w-full rounded-full object-cover ${
-                  hasCustomFrame ? "ring-[1.5px] ring-(--surface)" : ""
-                }`}
-              />
-            ) : (
-              <span
-                className={`flex h-full w-full items-center justify-center rounded-full text-xs font-bold ${
-                  hasCustomFrame ? "ring-[1.5px] ring-(--surface)" : ""
-                }`}
-                style={{ background: "var(--accent-soft)", color: "var(--accent-strong)" }}
-              >
-                {(u.name || "ق").trim().charAt(0)}
-              </span>
-            )}
-          </span>
-          {frame.badgeKind && (
-            <span
-              aria-hidden
-              className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border text-white shadow-soft"
-              style={{ background: frame.badgeBg ?? "var(--accent)", borderColor: "var(--surface)" }}
-            >
-              <FrameGlyph kind={frame.badgeKind} size={7} />
-            </span>
-          )}
-        </span>
+        <FramedAvatar
+          src={u.image}
+          alt={u.name || "صورة الحساب"}
+          fallbackLetter={(u.name || "ق").trim().charAt(0)}
+          frameId={u.avatarFrame}
+          size="xs"
+        />
       </button>
 
       {open && (

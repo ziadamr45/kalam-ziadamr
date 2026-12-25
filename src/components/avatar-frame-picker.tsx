@@ -40,10 +40,11 @@ export function AvatarFramePickerCard({
     setSaving(true);
     setStatus(null);
     try {
+      const nextValue = frameId === "none" ? null : frameId;
       const res = await fetch("/api/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ avatarFrame: frameId === "none" ? null : frameId }),
+        body: JSON.stringify({ avatarFrame: nextValue }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -52,6 +53,9 @@ export function AvatarFramePickerCard({
         return;
       }
       setStatus({ ok: true, text: "حُفظ إطار صورتك الشخصية" });
+      try {
+        window.dispatchEvent(new CustomEvent("kalam:frame-updated", { detail: { avatarFrame: nextValue } }));
+      } catch {}
       router.refresh();
     } catch {
       setSelected(prev);
@@ -128,7 +132,7 @@ export function AvatarFramePickerCard({
               disabled={!unlocked || saving}
               onClick={() => void pick(frame.id)}
               aria-pressed={active}
-              className={`flex flex-col items-center gap-2 rounded-2xl border p-3.5 text-center transition-all ${
+              className={`flex flex-col items-center gap-2.5 rounded-2xl border p-4 text-center transition-all ${
                 unlocked ? "cursor-pointer hover:scale-[1.02] active:scale-[0.98]" : "cursor-not-allowed opacity-60"
               }`}
               style={{
@@ -136,13 +140,15 @@ export function AvatarFramePickerCard({
                 background: active ? "var(--accent-soft)" : "var(--bg-soft)",
               }}
             >
-              <FramedAvatar
-                src={avatarUrl}
-                alt={frame.name}
-                fallbackLetter={fallbackLetter}
-                frameId={frame.id}
-                size="md"
-              />
+              <div className="py-1">
+                <FramedAvatar
+                  src={avatarUrl}
+                  alt={frame.name}
+                  fallbackLetter={fallbackLetter}
+                  frameId={frame.id}
+                  size="md"
+                />
+              </div>
 
               <span className="text-xs font-bold" style={{ color: "var(--ink)" }}>
                 {frame.name}

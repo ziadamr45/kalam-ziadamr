@@ -124,9 +124,6 @@
   color: var(--sec-color);
 }
 [data-theme="dark"] .section-card-custom {
-  /* الوضع الداكن: نفس درجة اللون المخزَّنة، فقط أفتح — بلا غسل لونه نحو الرمادي.
-     relative color يرفع الإضاءة ويحافظ على هوية اللون (teal يبقى teal وslate يبقى slate)،
-     وسطر color-mix أعلاه fallback للمتصفحات الأقدم */
   --sec-lit: color-mix(in srgb, var(--sec-color) 62%, #f8fafc);
   --sec-lit: oklch(from var(--sec-color) min(calc(l + 0.3), 0.86) c h);
   background: linear-gradient(to bottom-left, color-mix(in srgb, var(--sec-lit) 12%, transparent), var(--surface) 65%);
@@ -162,7 +159,6 @@ body {
   overflow-x: clip;
   overscroll-behavior-y: contain;
   max-width: 100vw;
-  /* منع التحديد العرضي في كل الواجهة مع إتاحة التحديد في المتن والتعليقات والمحادثات وحقول الإدخال فقط */
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -262,6 +258,37 @@ mark[data-search-hit="active"] {
   }
   50% {
     transform: scale(1.1);
+    opacity: 1;
+  }
+}
+
+/* حركات إطارات الصورة الشخصية الفخمة — هادئة وناعمة */
+.kalam-frame-spin-slow {
+  animation: kalam-frame-spin 24s linear infinite;
+}
+.kalam-frame-spin-reverse {
+  animation: kalam-frame-spin 34s linear infinite reverse;
+}
+.kalam-frame-shimmer {
+  animation: kalam-frame-spin 10s linear infinite;
+}
+.kalam-frame-pulse {
+  animation: kalam-frame-pulse 3.6s ease-in-out infinite;
+}
+@keyframes kalam-frame-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes kalam-frame-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
     opacity: 1;
   }
 }
