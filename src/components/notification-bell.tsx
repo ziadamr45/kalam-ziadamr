@@ -279,7 +279,16 @@ export function NotificationDetailModal({
           {item.link ? (
             <Link
               href={item.link}
-              onClick={onClose}
+              onClick={() => {
+                onClose();
+                const m = item.link?.match(/#comment-([a-zA-Z0-9_-]+)$/);
+                if (m?.[1]) {
+                  const targetId = m[1];
+                  window.setTimeout(() => {
+                    window.dispatchEvent(new CustomEvent("kalam:focus-comment", { detail: { id: targetId } }));
+                  }, 120);
+                }
+              }}
               className="rounded-xl px-4 py-2 text-xs font-bold transition-transform active:scale-[0.98]"
               style={{ background: "var(--accent)", color: "#fff" }}
             >
