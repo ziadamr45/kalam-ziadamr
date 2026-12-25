@@ -230,7 +230,7 @@ export function CommentsSection({
   };
 
   const [canSelfPin, setCanSelfPin] = useState(false);
-  const [pinBusy, setPinBusy] = useState<string | null>(null);
+  const [pinBusy, setPinBusy] = useState<{ id: string; pin: boolean } | null>(null);
   useEffect(() => {
     if (!loggedIn) {
       setCanSelfPin(false);
@@ -244,7 +244,7 @@ export function CommentsSection({
 
   const togglePin = async (commentId: string, pin: boolean) => {
     if (pinBusy) return;
-    setPinBusy(commentId);
+    setPinBusy({ id: commentId, pin });
     const prevComments = comments;
     const nextComments = comments
       .map((c) => {
@@ -1119,7 +1119,7 @@ export function CommentsSection({
               {!isReply && canSelfPin && (
                 <button
                   onClick={() => togglePin(c.id, !c.selfPinned)}
-                  disabled={pinBusy === c.id}
+                  disabled={pinBusy?.id === c.id}
                   className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all hover:scale-105 disabled:opacity-75"
                   style={
                     c.selfPinned
@@ -1128,10 +1128,10 @@ export function CommentsSection({
                   }
                   title={c.selfPinned ? "فك التثبيت" : "ثبّت تعليقك أعلى النقاش"}
                 >
-                  {pinBusy === c.id ? (
+                  {pinBusy?.id === c.id ? (
                     <>
                       <MiniSpinner size={13} />
-                      <span>{c.selfPinned ? "جارٍ الفك…" : "جارٍ التثبيت…"}</span>
+                      <span>{pinBusy.pin ? "جارٍ التثبيت…" : "جارٍ الفك…"}</span>
                     </>
                   ) : (
                     <>
