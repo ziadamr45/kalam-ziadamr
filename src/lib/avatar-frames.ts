@@ -52,9 +52,9 @@ export const AVATAR_FRAMES: AvatarFrameMeta[] = [
     name: "سطرك الأول",
     unlockHint: "يُفتح عند ٢٥ نقطة أثر",
     minScore: 25,
-    ringBackground: "linear-gradient(135deg, #f3e8d2 0%, #b8986b 52%, #7a6042 100%)",
-    ringGlow: "0 0 0 1.5px rgba(184,152,107,0.28), 0 4px 12px -4px rgba(122,96,66,0.34)",
-    auraColor: "rgba(184, 152, 107, 0.28)",
+    ringBackground: "linear-gradient(135deg, #e5cfa8 0%, #a9814c 50%, #634828 100%)",
+    ringGlow: "0 0 0 1.5px rgba(169,129,76,0.38), 0 4px 12px -4px rgba(99,72,40,0.44)",
+    auraColor: "rgba(169, 129, 76, 0.34)",
   },
   {
     id: "ink-calm",

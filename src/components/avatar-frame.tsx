@@ -84,20 +84,21 @@ function FrameOrnament({ frameId, size }: { frameId: AvatarFrameId; size: FrameS
         viewBox="0 0 120 120"
         fill="none"
         aria-hidden
-        className="kalam-frame-spin-slow pointer-events-none absolute -inset-[10%] z-10 h-[120%] w-[120%] max-w-none select-none"
+        className="kalam-frame-spin-slow pointer-events-none absolute -inset-[11%] z-10 h-[122%] w-[122%] max-w-none select-none"
       >
         <circle
           cx="60"
           cy="60"
           r="53"
-          stroke="#B8986B"
-          strokeWidth={isTiny ? "1.6" : "1.2"}
-          strokeOpacity="0.6"
-          strokeDasharray="120 220"
+          stroke="#9A713C"
+          strokeWidth={isTiny ? "1.9" : "1.5"}
+          strokeOpacity="0.82"
+          strokeDasharray="135 198"
           strokeLinecap="round"
         />
-        <circle cx="60" cy="7" r={isTiny ? "3.2" : "2.6"} fill="#D9A441" />
-        <circle cx="60" cy="7" r={isTiny ? "5.2" : "4.4"} fill="#D9A441" fillOpacity="0.24" />
+        <circle cx="60" cy="7" r={isTiny ? "3.4" : "3"} fill="#D9A441" stroke="#634828" strokeWidth="0.7" />
+        <circle cx="60" cy="7" r={isTiny ? "5.6" : "5"} fill="#D9A441" fillOpacity="0.26" />
+        <circle cx="60" cy="113" r={isTiny ? "2.4" : "2.1"} fill="#A16A1F" />
       </svg>
     );
   }
@@ -434,13 +435,15 @@ export function FramedAvatar({
       : "ring-2 ring-(--surface)";
 
   const badgeSizeClass =
-    size === "sm"
-      ? "h-4 w-4 -bottom-0.5 -left-0.5"
-      : size === "md"
-        ? "h-5 w-5 -bottom-0.5 -left-0.5"
-        : "h-7 w-7 bottom-0 left-0";
+    size === "xs"
+      ? "h-3.5 w-3.5 -bottom-0.5 -left-0.5 border"
+      : size === "sm"
+        ? "h-4 w-4 -bottom-0.5 -left-0.5 border-[1.5px]"
+        : size === "md"
+          ? "h-5 w-5 -bottom-0.5 -left-0.5 border-[1.5px]"
+          : "h-7 w-7 bottom-0 left-0 border-[1.5px]";
 
-  const badgeIconPx = size === "sm" ? 9 : size === "md" ? 11 : 15;
+  const badgeIconPx = size === "xs" ? 8 : size === "sm" ? 9 : size === "md" ? 11 : 15;
 
   return (
     <span
@@ -492,11 +495,11 @@ export function FramedAvatar({
       {/* الزخرفة المتحركة بهوية المنصة */}
       <FrameOrnament frameId={frame.id} size={size} />
 
-      {/* شارة الميدالية الفخمة (تتضمن شعار الكاف الرسمي في «كلمتك لها لازمة») */}
-      {frame.badgeKind && size !== "xs" && (
+      {/* شارة الميدالية الفخمة (تظهر في الهيدر وكافة المقاسات) */}
+      {frame.badgeKind && (
         <span
           aria-hidden
-          className={`pointer-events-none absolute z-20 flex items-center justify-center rounded-full border-[1.5px] shadow-md ${badgeSizeClass}`}
+          className={`pointer-events-none absolute z-20 flex items-center justify-center rounded-full shadow-md ${badgeSizeClass}`}
           style={{
             background: frame.badgeBg ?? "var(--accent)",
             color: frame.badgeFg ?? "#fff",

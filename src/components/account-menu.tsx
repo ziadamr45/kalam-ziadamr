@@ -104,7 +104,7 @@ export function AccountMenu() {
         window.localStorage.removeItem(AVATAR_CACHE_KEY);
       } catch {}
     }
-  }, [status, session?.user, sessionFrame, pathname]);
+  }, [status, session?.user, sessionFrame]);
 
   useEffect(() => {
     if (!open) {
@@ -159,7 +159,7 @@ export function AccountMenu() {
         aria-expanded={open}
         title={u.name || "حسابي"}
         data-tour="account-avatar"
-        className="relative flex h-9 w-9 items-center justify-center self-center rounded-full transition-all duration-300 hover:scale-105"
+        className="relative flex h-9 w-9 items-center justify-center self-center overflow-visible rounded-full transition-all duration-300 hover:scale-105"
       >
         <FramedAvatar
           src={u.image}

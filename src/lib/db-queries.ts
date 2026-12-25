@@ -6,16 +6,77 @@ import type {
 import { prisma } from "@/lib/prisma";
 import { RETIRED_SECTION_SLUGS } from "@/lib/sections";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 
 export type ArticleWithSection = Article & { section: Section | null };
-export type PersonalizedArticle = ArticleWithSection & { reason: string };
 
-const publishedWhere: Prisma.ArticleWhereInput = {
-  OR: [
-    { status: "PUBLISHED", publishedAt: { lte: new Date() } },
-    { status: "SCHEDULED", scheduledAt: { lte: new Date() } },
-  ],
+export type ArticleCardSection = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  color: string | null;
+  icon: string | null;
 };
+
+export type ArticleCardRecord = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  coverImage: string | null;
+  readingTimeSec: number;
+  publishedAt: Date | null;
+  updatedAt: Date;
+  sectionId: string | null;
+  views: number;
+  completedReads: number;
+  section: ArticleCardSection | null;
+};
+
+export type PersonalizedArticle = ArticleCardRecord & { reason: string };
+
+const ARTICLE_CARD_SELECT = {
+  id: true,
+  slug: true,
+  title: true,
+  summary: true,
+  coverImage: true,
+  readingTimeSec: true,
+  publishedAt: true,
+  updatedAt: true,
+  sectionId: true,
+  views: true,
+  completedReads: true,
+  section: {
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      description: true,
+      color: true,
+      icon: true,
+    },
+  },
+} satisfies Prisma.ArticleSelect;
+
+function getPublishedWhere(): Prisma.ArticleWhereInput {
+  const now = new Date();
+  return {
+    OR: [
+      { status: "PUBLISHED", publishedAt: { lte: now } },
+      { status: "SCHEDULED", scheduledAt: { lte: now } },
+    ],
+  };
+}
+
+function hydrateCardDates(rows: ArticleCardRecord[]): ArticleCardRecord[] {
+  return rows.map((r) => ({
+    ...r,
+    publishedAt: r.publishedAt ? new Date(r.publishedAt) : null,
+    updatedAt: new Date(r.updatedAt),
+  }));
+}
 
 async function withDbRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
   let lastErr: unknown;
@@ -33,29 +94,45 @@ async function withDbRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
   throw lastErr;
 }
 
-export async function getLatestArticles(limit = 9): Promise<ArticleWithSection[]> {
-  return withDbRetry(() =>
-    prisma.article.findMany({
-      where: publishedWhere,
-      orderBy: { publishedAt: "desc" },
-      take: limit,
-      include: { section: true },
-    }),
-  );
+const getCachedLatestArticles = unstable_cache(
+  async (limit: number): Promise<ArticleCardRecord[]> =>
+    withDbRetry(() =>
+      prisma.article.findMany({
+        where: getPublishedWhere(),
+        orderBy: { publishedAt: "desc" },
+        take: limit,
+        select: ARTICLE_CARD_SELECT,
+      }),
+    ),
+  ["latest-articles-v2"],
+  { revalidate: 120, tags: ["articles"] },
+);
+
+export async function getLatestArticles(limit = 9): Promise<ArticleCardRecord[]> {
+  const rows = await getCachedLatestArticles(limit);
+  return hydrateCardDates(rows);
 }
+
+const getCachedArticlesBySection = unstable_cache(
+  async (sectionSlug: string, limit: number): Promise<ArticleCardRecord[]> =>
+    withDbRetry(() =>
+      prisma.article.findMany({
+        where: { ...getPublishedWhere(), section: { slug: sectionSlug } },
+        orderBy: { publishedAt: "desc" },
+        take: limit,
+        select: ARTICLE_CARD_SELECT,
+      }),
+    ),
+  ["section-articles-v2"],
+  { revalidate: 120, tags: ["articles", "sections"] },
+);
 
 export async function getArticlesBySection(
   sectionSlug: string,
   limit = 30,
-): Promise<ArticleWithSection[]> {
-  return withDbRetry(() =>
-    prisma.article.findMany({
-      where: { ...publishedWhere, section: { slug: sectionSlug } },
-      orderBy: { publishedAt: "desc" },
-      take: limit,
-      include: { section: true },
-    }),
-  );
+): Promise<ArticleCardRecord[]> {
+  const rows = await getCachedArticlesBySection(sectionSlug, limit);
+  return hydrateCardDates(rows);
 }
 
 export function safeDecodeSlug(raw: string): string {
@@ -100,7 +177,7 @@ export async function getPublishedSlugByShortCode(code: string): Promise<string 
   if (!normalized) return null;
   const row = await withDbRetry(() =>
     prisma.article.findFirst({
-      where: { shortCode: normalized, ...publishedWhere },
+      where: { shortCode: normalized, ...getPublishedWhere() },
       select: { slug: true },
     }),
   );
@@ -119,7 +196,7 @@ export async function getPublishedSlugs(): Promise<{ slug: string }[]> {
   try {
     return await withDbRetry(() =>
       prisma.article.findMany({
-        where: publishedWhere,
+        where: getPublishedWhere(),
         select: { slug: true },
       }),
     );
@@ -128,9 +205,9 @@ export async function getPublishedSlugs(): Promise<{ slug: string }[]> {
   }
 }
 
-export async function getActiveSections() {
-  try {
-    const sections = await withDbRetry(() =>
+const getCachedActiveSections = unstable_cache(
+  async () =>
+    withDbRetry(() =>
       prisma.section.findMany({
         where: { active: true, slug: { notIn: [...RETIRED_SECTION_SLUGS] } },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -144,48 +221,69 @@ export async function getActiveSections() {
           },
         },
       }),
-    );
+    ),
+  ["active-sections-v2"],
+  { revalidate: 120, tags: ["sections", "articles"] },
+);
+
+export async function getActiveSections() {
+  try {
+    const sections = await getCachedActiveSections();
     if (sections.length > 0) return sections;
   } catch {}
   return null;
 }
 
+const getCachedRelatedArticles = unstable_cache(
+  async (
+    articleId: string,
+    sectionId: string | null,
+    limit: number,
+  ): Promise<ArticleCardRecord[]> => {
+    const wherePublished = getPublishedWhere();
+    const sameSection = await withDbRetry(() =>
+      prisma.article.findMany({
+        where: {
+          ...wherePublished,
+          id: { not: articleId },
+          ...(sectionId ? { sectionId } : {}),
+        },
+        orderBy: { publishedAt: "desc" },
+        take: limit,
+        select: ARTICLE_CARD_SELECT,
+      }),
+    );
+
+    if (sameSection.length >= limit || !sectionId) {
+      return sameSection;
+    }
+
+    const excludeIds = [articleId, ...sameSection.map((a) => a.id)];
+    const fallback = await withDbRetry(() =>
+      prisma.article.findMany({
+        where: {
+          ...wherePublished,
+          id: { notIn: excludeIds },
+        },
+        orderBy: { publishedAt: "desc" },
+        take: limit - sameSection.length,
+        select: ARTICLE_CARD_SELECT,
+      }),
+    );
+
+    return [...sameSection, ...fallback];
+  },
+  ["related-articles-v2"],
+  { revalidate: 300, tags: ["articles"] },
+);
+
 export async function getRelatedArticles(
   articleId: string,
   sectionId: string | null,
   limit = 3,
-): Promise<ArticleWithSection[]> {
-  const sameSection = await withDbRetry(() =>
-    prisma.article.findMany({
-      where: {
-        ...publishedWhere,
-        id: { not: articleId },
-        ...(sectionId ? { sectionId } : {}),
-      },
-      orderBy: { publishedAt: "desc" },
-      take: limit,
-      include: { section: true },
-    }),
-  );
-
-  if (sameSection.length >= limit || !sectionId) {
-    return sameSection;
-  }
-
-  const excludeIds = [articleId, ...sameSection.map((a) => a.id)];
-  const fallback = await withDbRetry(() =>
-    prisma.article.findMany({
-      where: {
-        ...publishedWhere,
-        id: { notIn: excludeIds },
-      },
-      orderBy: { publishedAt: "desc" },
-      take: limit - sameSection.length,
-      include: { section: true },
-    }),
-  );
-
-  return [...sameSection, ...fallback];
+): Promise<ArticleCardRecord[]> {
+  const rows = await getCachedRelatedArticles(articleId, sectionId, limit);
+  return hydrateCardDates(rows);
 }
 
 /** مختارات مخصصة لحساب القارئ: تعرض مقالًا أو مقالين بحد أقصى (وليس كل المنصة) مع سبب الاختيار */
@@ -193,8 +291,9 @@ export async function getPersonalizedArticles(
   userId: string,
 ): Promise<PersonalizedArticle[]> {
   try {
+    const wherePublished = getPublishedWhere();
     const [totalPublished, saved, interactions, progresses] = await Promise.all([
-      prisma.article.count({ where: publishedWhere }),
+      prisma.article.count({ where: wherePublished }),
       prisma.savedArticle.findMany({
         where: { userId },
         take: 10,
@@ -231,10 +330,10 @@ export async function getPersonalizedArticles(
 
     if (inProgressIds.length > 0) {
       const resumeRows = await prisma.article.findMany({
-        where: { ...publishedWhere, id: { in: inProgressIds } },
+        where: { ...wherePublished, id: { in: inProgressIds } },
         orderBy: { updatedAt: "desc" },
         take: pickLimit,
-        include: { section: true },
+        select: ARTICLE_CARD_SELECT,
       });
       if (resumeRows.length > 0) {
         return resumeRows.map((a) => ({ ...a, reason: "بدأت قراءته ولم تُتمه بعد" }));
@@ -244,13 +343,13 @@ export async function getPersonalizedArticles(
     if (preferredSectionIds.length > 0) {
       const unreadMatched = await prisma.article.findMany({
         where: {
-          ...publishedWhere,
+          ...wherePublished,
           sectionId: { in: preferredSectionIds },
           ...(completedIds.length > 0 ? { id: { notIn: completedIds } } : {}),
         },
         orderBy: [{ views: "desc" }, { publishedAt: "desc" }],
         take: pickLimit,
-        include: { section: true },
+        select: ARTICLE_CARD_SELECT,
       });
       if (unreadMatched.length > 0) {
         return unreadMatched.map((a) => ({
@@ -262,12 +361,12 @@ export async function getPersonalizedArticles(
 
     const unreadGeneral = await prisma.article.findMany({
       where: {
-        ...publishedWhere,
+        ...wherePublished,
         ...(completedIds.length > 0 ? { id: { notIn: completedIds } } : {}),
       },
       orderBy: [{ views: "desc" }, { publishedAt: "desc" }],
       take: pickLimit,
-      include: { section: true },
+      select: ARTICLE_CARD_SELECT,
     });
     if (unreadGeneral.length > 0) {
       return unreadGeneral.map((a) => ({ ...a, reason: "الأكثر تفاعلًا ولم تقرأه بعد" }));
@@ -275,12 +374,12 @@ export async function getPersonalizedArticles(
 
     const topFallback = await prisma.article.findMany({
       where: {
-        ...publishedWhere,
+        ...wherePublished,
         ...(preferredSectionIds.length > 0 ? { sectionId: { in: preferredSectionIds } } : {}),
       },
       orderBy: [{ views: "desc" }, { completedReads: "desc" }],
       take: pickLimit,
-      include: { section: true },
+      select: ARTICLE_CARD_SELECT,
     });
     return topFallback.map((a) => ({
       ...a,
@@ -399,4 +498,4 @@ export async function getSectionSlugs(): Promise<string[]> {
   } catch {
     return [];
   }
-      }
+}
