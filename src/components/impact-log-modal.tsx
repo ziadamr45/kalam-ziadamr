@@ -3,20 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { formatArabicDate } from "@/lib/utils";
+import { IMPACT_ACTION_LABEL } from "@/lib/impact-labels";
 
-/* أسماء أفعال الأثر بالعربية — تُشارك بين القائمة المختصرة والنافذة الكاملة */
-export const IMPACT_ACTION_LABEL: Record<string, string> = {
-  READ_COMPLETE: "قراءة متأنية أتممتها",
-  AI_DISCUSS: "نقاش عميق مع المحاور الفكري",
-  COMMENT_APPROVED: "تعليق هادف اجتاز الفلترة",
-  COMMENT_LIKED: "إعجاب قارئ مسجل بتعليقك",
-  COMMENT_INSPIRING: "تمييز التحرير لتعليقك كـ«ملهم»",
-  COMMENT_UNFEATURED: "إلغاء التمييز الإداري (خصم)",
-  QUOTE_SHARE: "حفظ ومشاركة اقتباس",
-  CHANNEL_UNLOCKED: "افتتاح قناة «أهل الكلمة»",
-  CALIBRATION: "معايرة اقتصاد النقاط",
-  ADMIN_ADJUST: "تعديل من إدارة المنصة",
-};
+export { IMPACT_ACTION_LABEL };
 
 type LogRow = {
   id: string;
@@ -157,7 +146,7 @@ export function ImpactLogModal({ open, onClose }: { open: boolean; onClose: () =
                               «{l.article.title}»
                             </Link>
                           ) : null}
-                          {l.article?.slug && l.reason ? " — " : ""}
+                          {l.article?.slug && l.reason ? " · " : ""}
                           {l.reason}
                         </p>
                       )}

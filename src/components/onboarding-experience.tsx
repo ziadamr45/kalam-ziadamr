@@ -5,16 +5,18 @@ import { useSession } from "next-auth/react";
 import { BrandMark } from "@/components/brand-mark";
 
 /**
- * بطاقة الترحيب الفخمة — تجربة تهيئة واحدة هادئة للأعضاء الجدد.
+ * بطاقة الترحيب الفخمة — تصميم تحريري دافئ يليق بهوية «كلام له لازمة».
  * - لا تُختم بالضغط العرضي على الخلفية، بل بزر «ابدأ رحلتك الفكرية» أو زر الإغلاق أو Escape.
  * - تستمع لحدث `kalam:replay-onboarding` لتُعرض فورًا دون إعادة تحميل الصفحة.
  */
 
-type WelcomeCard = { icon: React.ReactNode; title: string; body: string };
+type WelcomePillar = { num: string; icon: React.ReactNode; title: string; body: string };
+
+const AR_NUM = new Intl.NumberFormat("ar-EG");
 
 function BookSoundIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M12 6.5c-1.8-1.6-4.4-2-7.5-1.7v13.4c3.1-.3 5.7.1 7.5 1.7 1.8-1.6 4.4-2 7.5-1.7V4.8c-3.1-.3-5.7.1-7.5 1.7Z" />
       <path d="M12 6.5V20" />
       <path d="M16.5 8.5c-1.2.2-2 .6-2.8 1.2M16.5 11.5c-1.2.2-2 .6-2.8 1.2" />
@@ -24,7 +26,7 @@ function BookSoundIcon() {
 
 function DialogueIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z" />
       <path d="M8.5 10.5h7M8.5 13.5h4.5" />
     </svg>
@@ -33,7 +35,7 @@ function DialogueIcon() {
 
 function ImpactIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M12 3v3m0 12v3M3 12h3m12 0h3" />
       <circle cx="12" cy="12" r="6.5" />
       <path d="M12 8.5l1.2 2.3 2.3 1.2-2.3 1.2L12 15.5l-1.2-2.3-2.3-1.2 2.3-1.2L12 8.5Z" />
@@ -41,31 +43,38 @@ function ImpactIcon() {
   );
 }
 
-function buildCards(
+function buildPillars(
   cfg: { title: string; text: string }[],
   threshold: number,
-): WelcomeCard[] {
-  const defaults: Array<{ icon: React.ReactNode; title: string; body: string }> = [
+): WelcomePillar[] {
+  const thresholdAr = AR_NUM.format(threshold);
+  const defaults: Array<{ num: string; icon: React.ReactNode; title: string; body: string }> = [
     {
+      num: "١",
       icon: <BookSoundIcon />,
-      title: "اقرأ واستمع بالتشكيل",
-      body: "قراءة متأنية واستماع بصوت مسموع للنص، مع التشكيل الحرفي الكامل بضغطة واحدة متى شئت.",
+      title: "اقرأ واستمع بالتشكيل الكامل",
+      body: "قراءة متأنية واستماع صوتي متزامن مع النص، مع تبديل التشكيل الحرفي بضغطة واحدة متى شئت.",
     },
     {
+      num: "٢",
       icon: <DialogueIcon />,
-      title: "محاورة ذكية وحوار نقي",
-      body: "حاور ذكاءً يزن كلماتك، وشارك رأيك في مساحة رصينة محمية بلا ضجيج ولا حسابات وهمية.",
+      title: "محاور فكري وحوار نقي",
+      body: "ناقش أفكار كل مقال مع محاور يزن كلماتك، وشارك في حوار رصين بلا ضجيج ولا حسابات وهمية.",
     },
     {
+      num: "٣",
       icon: <ImpactIcon />,
-      title: "رصيد الأثر وأهل الكلمة",
-      body: "كل قراءة وتعليق رصين يرفع رصيدك؛ وعند بلوغ 350 نقطة يُفتح لك باب «أهل الكلمة» للمشاركة في صياغة موضوعات المنصة.",
+      title: "رصيد الأثر ومجلس أهل الكلمة",
+      body: `كل قراءة وتعليق رصين يرفع رصيدك ويفتح لك إطارات تقديرية؛ وعند ${thresholdAr} نقطة ينفتح لك باب «أهل الكلمة» لاقتراح موضوعات المنصة.`,
     },
   ];
   return defaults.map((d, i) => ({
+    num: d.num,
     icon: d.icon,
     title: cfg[i]?.title ?? d.title,
-    body: cfg[i]?.text ?? d.body.replace(/350/g, String(threshold)),
+    body: cfg[i]?.text
+      ? cfg[i].text.replace(/\b350\b/g, thresholdAr)
+      : d.body,
   }));
 }
 
@@ -116,7 +125,6 @@ export function OnboardingExperience() {
     return checkEligibility();
   }, [status, userId, checkEligibility]);
 
-  /* عرض فوري عند طلب إعادة الترحيب من الإعدادات دون إعادة تحميل */
   useEffect(() => {
     const onReplay = () => {
       setCfgEnabled(true);
@@ -147,90 +155,155 @@ export function OnboardingExperience() {
 
   if (stage !== "ready" || !cfgEnabled) return null;
 
-  const cards = buildCards(cfgCards, cfgThreshold);
+  const pillars = buildPillars(cfgCards, cfgThreshold);
   const firstName = (session?.user?.name || "").trim().split(/\s+/)[0] || "";
 
   return (
-    <div className="fixed inset-0 z-90 flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-label="ترحيب بالعضو الجديد">
-      <div className="absolute inset-0 bg-zinc-950/55 backdrop-blur-sm animate-fade-in" />
+    <div
+      className="fixed inset-0 z-90 flex items-center justify-center p-3.5 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label="ترحيب بالعضو الجديد"
+    >
+      <div className="absolute inset-0 bg-stone-950/60 backdrop-blur-md animate-fade-in" />
 
       <div
-        className="relative flex max-h-[calc(100dvh_-_1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-3xl border shadow-lift animate-fade-in sm:max-h-[calc(100dvh_-_2rem)]"
-        style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+        className="relative flex max-h-[calc(100dvh_-_1.75rem)] w-full max-w-[540px] flex-col overflow-hidden rounded-[28px] border shadow-lift animate-fade-in sm:max-h-[calc(100dvh_-_2.5rem)]"
+        style={{
+          background: "var(--surface)",
+          borderColor: "color-mix(in srgb, var(--accent) 28%, var(--border))",
+        }}
       >
-        <div className="pointer-events-none absolute inset-2.5 z-10 rounded-3xl" style={{ border: "1px solid var(--accent-soft)" }} aria-hidden />
-
+        {/* زر الإغلاق */}
         <button
           type="button"
           onClick={() => void finish()}
           aria-label="إغلاق الترحيب"
-          className="absolute left-4 top-4 z-20 rounded-full p-2 transition-colors hover:bg-(--accent-soft)"
-          style={{ color: "var(--ink-muted)" }}
+          className="absolute left-3.5 top-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-full border transition-colors hover:bg-(--accent-soft)"
+          style={{
+            color: "var(--ink-muted)",
+            background: "color-mix(in srgb, var(--surface) 82%, transparent)",
+            borderColor: "var(--border)",
+          }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden>
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </button>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-7 sm:px-9 sm:pb-6 sm:pt-9">
-          <div className="text-center">
-            <div
-              className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-3xl sm:mb-4 sm:h-16 sm:w-16"
-              style={{ background: "var(--accent-soft)", color: "var(--accent-strong)" }}
+        <div className="flex-1 overflow-y-auto overscroll-contain">
+          {/* الترويسة التحريرية الدافئة مع زخرفة هندسية رقيقة */}
+          <div
+            className="relative overflow-hidden border-b px-6 pb-6 pt-8 text-center sm:px-9 sm:pb-7 sm:pt-9"
+            style={{
+              background:
+                "radial-gradient(85% 110% at 50% 0%, color-mix(in srgb, var(--accent-soft) 95%, transparent) 0%, var(--bg-soft) 72%, var(--surface) 100%)",
+              borderColor: "var(--border)",
+            }}
+          >
+            {/* زخرفة هندسية عربية خفيفة في الخلفية */}
+            <svg
+              aria-hidden
+              viewBox="0 0 200 200"
+              className="pointer-events-none absolute -top-14 left-1/2 h-48 w-48 -translate-x-1/2 opacity-[0.08]"
+              style={{ color: "var(--accent-strong)" }}
+            >
+              <rect x="35" y="35" width="130" height="130" rx="16" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <rect x="35" y="35" width="130" height="130" rx="16" fill="none" stroke="currentColor" strokeWidth="1.5" transform="rotate(45 100 100)" />
+              <circle cx="100" cy="100" r="56" fill="none" stroke="currentColor" strokeWidth="1" />
+            </svg>
+
+            <div className="relative mx-auto mb-3.5 inline-flex h-15 w-15 items-center justify-center rounded-full border p-1 shadow-soft"
+              style={{
+                background: "var(--surface)",
+                borderColor: "color-mix(in srgb, var(--accent) 42%, var(--border))",
+              }}
               aria-hidden
             >
-              <BrandMark size={26} inheritColor />
+              <div
+                className="flex h-full w-full items-center justify-center rounded-full"
+                style={{ background: "var(--accent-soft)", color: "var(--accent-strong)" }}
+              >
+                <BrandMark size={26} inheritColor />
+              </div>
             </div>
 
-            <p className="font-ui text-[11px] font-bold tracking-wide" style={{ color: "var(--accent-strong)" }}>
-              كلام له لازمة
-            </p>
-            <h2 className="font-body mt-2 text-xl font-bold leading-8 sm:text-2xl sm:leading-9" style={{ color: "var(--ink)" }}>
+            <div className="relative flex items-center justify-center gap-2">
+              <span className="h-px w-6" style={{ background: "color-mix(in srgb, var(--accent) 45%, transparent)" }} />
+              <p className="font-ui text-[11px] font-bold tracking-wide" style={{ color: "var(--accent-strong)" }}>
+                مجلس الكلمة الهادئة
+              </p>
+              <span className="h-px w-6" style={{ background: "color-mix(in srgb, var(--accent) 45%, transparent)" }} />
+            </div>
+
+            <h2 className="font-body relative mt-2 text-2xl font-bold leading-9 sm:text-[26px]" style={{ color: "var(--ink)" }}>
               {firstName ? `أهلًا بك يا ${firstName}` : "أهلًا بك بين أهل الكلمة"}
             </h2>
-            <p className="mx-auto mt-2.5 max-w-md text-xs leading-6 sm:mt-3 sm:text-[13px] sm:leading-7" style={{ color: "var(--ink-muted)" }}>
-              منصة فكرية عربية نزن فيها الكلمة بميزان الأثر. وهذه أركانها الثلاثة في لمحة واحدة، ثم انطلق بحرّيتك كما تحب.
+            <p className="relative mx-auto mt-2 max-w-md text-xs leading-6 sm:text-[13px] sm:leading-7" style={{ color: "var(--ink-muted)" }}>
+              في «كلام له لازمة» نزن الكلمة بميزان الأثر. هذه ثلاث ركائز تفتح لك التجربة كاملة في لمحة واحدة:
             </p>
           </div>
 
-          <div className="mt-5 grid gap-2.5 text-right sm:mt-6 sm:grid-cols-3 sm:gap-3">
-            {cards.map((c) => (
+          {/* الركائز الثلاث بترتيب أفقي رحب ومقروء */}
+          <div className="space-y-2.5 px-5 py-5 sm:px-8 sm:py-6">
+            {pillars.map((p) => (
               <div
-                key={c.title}
-                className="rounded-2xl border p-3.5 sm:p-4"
-                style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
+                key={p.title}
+                className="flex items-start gap-3.5 rounded-2xl border px-4 py-3.5 text-right transition-colors"
+                style={{
+                  background: "var(--bg-soft)",
+                  borderColor: "var(--border)",
+                }}
               >
-                <div className="flex items-start gap-3 sm:block">
+                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+                  style={{
+                    background: "var(--surface)",
+                    borderColor: "color-mix(in srgb, var(--accent) 24%, var(--border))",
+                    color: "var(--accent-strong)",
+                  }}
+                  aria-hidden
+                >
+                  {p.icon}
                   <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10"
-                    style={{ background: "var(--accent-soft)", color: "var(--accent-strong)" }}
-                    aria-hidden
+                    className="absolute -right-1.5 -top-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                    style={{ background: "var(--accent)" }}
                   >
-                    {c.icon}
+                    {p.num}
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold" style={{ color: "var(--ink)" }}>
-                      {c.title}
-                    </p>
-                    <p className="mt-1 text-[11px] leading-6 sm:mt-1.5" style={{ color: "var(--ink-muted)" }}>
-                      {c.body}
-                    </p>
-                  </div>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-ui text-[13px] font-bold leading-5" style={{ color: "var(--ink)" }}>
+                    {p.title}
+                  </p>
+                  <p className="mt-1 text-xs leading-6" style={{ color: "var(--ink-muted)" }}>
+                    {p.body}
+                  </p>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="shrink-0 border-t px-5 pb-4 pt-3.5 sm:px-9 sm:pb-5 sm:pt-4" style={{ borderColor: "var(--border)" }}>
+        {/* التذييل وزر البدء */}
+        <div
+          className="shrink-0 border-t px-5 pb-4 pt-3.5 sm:px-8 sm:pb-5 sm:pt-4"
+          style={{ borderColor: "var(--border)", background: "var(--surface)" }}
+        >
           <button
+            type="button"
             onClick={() => void finish()}
-            className="w-full rounded-full px-6 py-3 text-sm font-bold text-white transition-transform active:scale-[0.98] sm:py-3.5"
-            style={{ background: "var(--accent)" }}
+            className="flex w-full items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-soft transition-all hover:opacity-95 active:scale-[0.985] sm:py-3.5"
+            style={{
+              background: "linear-gradient(135deg, var(--accent-strong) 0%, var(--accent) 100%)",
+            }}
           >
-            ابدأ رحلتك الفكرية
+            <span>ابدأ رحلتك الفكرية</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M19 12H5" />
+              <path d="m11 6-6 6 6 6" />
+            </svg>
           </button>
-          <p className="mt-2.5 text-center text-[10px]" style={{ color: "var(--ink-muted)" }}>
+          <p className="mt-2.5 text-center text-[11px]" style={{ color: "var(--ink-muted)" }}>
             ستظهر لك تلميحات خفيفة عند دخول أي ميزة لأول مرة فقط، دون إزعاج.
           </p>
         </div>

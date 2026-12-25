@@ -4,6 +4,7 @@
  * ============================================================
  * تُفتح الإطارات تلقائيًا بالإنجازات والرتب الفكرية أو التوثيق،
  * دون المساس برصيد الأثر (impactScore) نهائيًا.
+ * لكل إطار تصميم هندسي/زخرفي فريد يميّزه بصريًا عن غيره.
  */
 
 export type AvatarFrameId =
@@ -16,7 +17,7 @@ export type AvatarFrameId =
   | "hibr-asala"
   | "royal-seal";
 
-export type AvatarFrameBadgeKind = "kaf" | "diamond" | "seal";
+export type AvatarFrameBadgeKind = "kaf" | "diamond" | "nib" | "seal";
 
 export type AvatarFrameMeta = {
   id: AvatarFrameId;
@@ -28,6 +29,7 @@ export type AvatarFrameMeta = {
   ringGlow?: string;
   badgeKind?: AvatarFrameBadgeKind;
   badgeBg?: string;
+  badgeFg?: string;
 };
 
 export const AVATAR_FRAMES: AvatarFrameMeta[] = [
@@ -43,64 +45,68 @@ export const AVATAR_FRAMES: AvatarFrameMeta[] = [
     name: "سطرك الأول",
     unlockHint: "يُفتح عند ٢٥ نقطة أثر",
     minScore: 25,
-    ringBackground: "linear-gradient(135deg, #d6cfc2 0%, #9b8e7b 55%, #6f6556 100%)",
-    ringGlow: "0 0 0 2px rgba(155,142,123,0.18), 0 3px 10px -4px rgba(111,101,86,0.35)",
+    ringBackground: "linear-gradient(135deg, #e5dccb 0%, #a89984 52%, #6d6152 100%)",
+    ringGlow: "0 0 0 1.5px rgba(155,142,123,0.22), 0 4px 12px -4px rgba(111,101,86,0.32)",
   },
   {
     id: "ink-calm",
     name: "مدادك الرصين",
     unlockHint: "يُفتح عند ٥٠ نقطة (محاور واعد)",
     minScore: 50,
-    ringBackground: "linear-gradient(135deg, #e8c87e 0%, #c08a2d 48%, #734614 100%)",
-    ringGlow: "0 0 0 2px rgba(192,138,45,0.22), 0 4px 14px -4px rgba(161,106,31,0.45)",
+    ringBackground: "linear-gradient(135deg, #f0d394 0%, #c08a2d 48%, #6e4212 100%)",
+    ringGlow: "0 0 0 1.5px rgba(192,138,45,0.26), 0 5px 15px -4px rgba(132,83,27,0.42)",
   },
   {
     id: "emerald-leaf",
     name: "غصن أثرك",
     unlockHint: "يُفتح عند ١٥٠ نقطة (عقل رصين)",
     minScore: 150,
-    ringBackground: "linear-gradient(135deg, #9ad9aa 0%, #3c7a4e 50%, #1e4d2b 100%)",
-    ringGlow: "0 0 0 2px rgba(60,122,78,0.24), 0 4px 16px -4px rgba(60,122,78,0.45)",
+    ringBackground: "linear-gradient(135deg, #a7e0b6 0%, #2f7a4b 50%, #164428 100%)",
+    ringGlow: "0 0 0 1.5px rgba(47,122,75,0.28), 0 5px 16px -4px rgba(22,68,40,0.45)",
   },
   {
     id: "kalam-lazma",
     name: "كلمتك لها لازمة",
     unlockHint: "يُفتح عند ٢٥٠ نقطة أثر",
     minScore: 250,
-    ringBackground: "linear-gradient(135deg, #f5ebd3 0%, #a16a1f 45%, #1c1917 100%)",
-    ringGlow: "0 0 0 2px rgba(161,106,31,0.28), 0 5px 18px -4px rgba(132,83,27,0.5)",
+    ringBackground: "linear-gradient(135deg, #f6e7c3 0%, #b57a24 45%, #5c3712 100%)",
+    ringGlow: "0 0 0 1.5px rgba(181,122,36,0.34), 0 6px 18px -4px rgba(132,83,27,0.48)",
     badgeKind: "kaf",
     badgeBg: "#84531B",
+    badgeFg: "#FFF9EE",
   },
   {
     id: "kalam-gold",
     name: "منارة فكرك",
     unlockHint: "يُفتح عند ٣٥٠ نقطة (أهل الكلمة)",
     minScore: 350,
-    ringBackground: "linear-gradient(135deg, #fff3c4 0%, #e6b84c 35%, #b87d1e 70%, #f5ebd3 100%)",
-    ringGlow: "0 0 0 2px rgba(217,164,65,0.34), 0 6px 20px -4px rgba(217,164,65,0.58)",
+    ringBackground: "linear-gradient(135deg, #fff8d6 0%, #eab949 38%, #b37618 72%, #fae6ad 100%)",
+    ringGlow: "0 0 0 2px rgba(234,185,73,0.4), 0 7px 22px -4px rgba(184,125,30,0.58)",
     badgeKind: "diamond",
     badgeBg: "#B87D1E",
+    badgeFg: "#FFFDF5",
   },
   {
     id: "hibr-asala",
     name: "حبر أصالتك",
     unlockHint: "يُفتح عند ٥٠٠ نقطة أثر",
     minScore: 500,
-    ringBackground: "linear-gradient(135deg, #d9a441 0%, #6b431c 50%, #292524 100%)",
-    ringGlow: "0 0 0 2px rgba(107,67,28,0.32), 0 6px 20px -4px rgba(28,25,23,0.48)",
-    badgeKind: "kaf",
-    badgeBg: "#292524",
+    ringBackground: "linear-gradient(135deg, #e2b857 0%, #2c2521 48%, #141110 82%, #c99432 100%)",
+    ringGlow: "0 0 0 1.5px rgba(201,148,50,0.38), 0 7px 22px -4px rgba(20,17,16,0.55)",
+    badgeKind: "nib",
+    badgeBg: "#1C1917",
+    badgeFg: "#F0C869",
   },
   {
     id: "royal-seal",
     name: "ختم ثقتك",
     unlockHint: "لحاملي التوثيق الرسمي أو VIP أو ٧٠٠+ نقطة",
     requiresPrivilegeOrScore: 700,
-    ringBackground: "linear-gradient(135deg, #c4b5fd 0%, #7c3aed 40%, #d9a441 85%, #fef08a 100%)",
-    ringGlow: "0 0 0 2px rgba(124,58,237,0.3), 0 6px 22px -4px rgba(124,58,237,0.52)",
+    ringBackground: "linear-gradient(135deg, #d8b4fe 0%, #6d28d9 40%, #d9a441 80%, #fef08a 100%)",
+    ringGlow: "0 0 0 2px rgba(109,40,217,0.32), 0 7px 24px -4px rgba(91,33,182,0.52)",
     badgeKind: "seal",
     badgeBg: "#5B21B6",
+    badgeFg: "#FEF3C7",
   },
 ];
 

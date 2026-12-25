@@ -119,28 +119,38 @@ export function ImpactGuideButton({ className = "" }: { className?: string }) {
                 <p className="mt-1.5 text-xs leading-6" style={{ color: "var(--ink-muted)" }}>
                   تنتقل تلقائيًا بين أربع رتب فكرية حسب رصيد أثرك، وصولًا إلى رتبة «أهل الكلمة» التي تفتح لك قناة مقترحات خاصة للتواصل المباشر مع إدارة المنصة:
                 </p>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
                   {RANKS.map((r) => (
                     <div
                       key={r.key}
-                      className="rounded-xl border p-3"
+                      className="rounded-xl border p-3.5"
                       style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <span
                           className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                           style={{ background: r.soft, color: r.color }}
                         >
                           {r.key}
                         </span>
-                        <span className="text-[11px] font-bold" style={{ color: "var(--ink-muted)" }}>
-                          {new Intl.NumberFormat("ar-EG").format(r.min)}+ نقطة —{" "}
-                          {new Intl.NumberFormat("ar-EG").format(AI_QUOTA_BY_RANK[r.key] ?? 6)} رسائل/مقال
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                            style={{ background: "var(--bg-soft)", color: "var(--ink)" }}
+                          >
+                            +{new Intl.NumberFormat("ar-EG").format(r.min)} نقطة
+                          </span>
+                          <span
+                            className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                            style={{ background: "var(--accent-soft)", color: "var(--accent-strong)" }}
+                          >
+                            {new Intl.NumberFormat("ar-EG").format(AI_QUOTA_BY_RANK[r.key] ?? 6)} رسائل/مقال
+                          </span>
+                        </div>
                       </div>
-                      <p className="mt-1.5 text-[11px] leading-5" style={{ color: "var(--ink-muted)" }}>
+                      <p className="mt-2 text-[11px] leading-5" style={{ color: "var(--ink-muted)" }}>
                         {r.hint}
-                        {r.key === "أهل الكلمة" ? " + فتح قناة المقترحات الخاصة" : ""}
+                        {r.key === "أهل الكلمة" ? "، مع فتح قناة المقترحات الخاصة." : ""}
                       </p>
                     </div>
                   ))}
