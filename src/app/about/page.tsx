@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
@@ -46,22 +47,22 @@ export default function AboutPage() {
     {
       day: "الإثنين",
       note: "بداية الأسبوع",
-      section: "قسم «موازين»",
+      section: "موازين",
+      href: "/section/موازين",
       desc: "نزِن القرارات والقيم والأفكار بعينٍ صافية وميزانٍ رصين.",
       time: publishTimeLabel,
       zone: "بتوقيت القاهرة",
       accent: "#5b6b8c",
-      icon: "⚖️",
     },
     {
       day: "الخميس",
       note: "ليلة الجمعة",
-      section: "قسم «الإسلام والحياة»",
+      section: "الإسلام والحياة",
+      href: "/section/الإسلام-والحياة",
       desc: "من هدي الإسلام نرى الحياة بميزانٍ من رحمةٍ وعدلٍ وقيم.",
       time: publishTimeLabel,
       zone: "بتوقيت القاهرة",
       accent: "#3d7a6a",
-      icon: "💡",
     },
   ];
 
@@ -133,70 +134,76 @@ export default function AboutPage() {
             <h2 className="font-ui text-2xl font-bold" style={{ color: "var(--ink)" }}>
               إيقاع النشر واحترام وقتك
             </h2>
-            <span
-              className="font-ui rounded-full border px-3 py-1 text-[11px] font-semibold"
-              style={{ borderColor: "var(--border)", color: "var(--ink-muted)", background: "var(--bg-soft)" }}
-            >
+            <span className="font-ui text-xs" style={{ color: "var(--ink-muted)" }}>
               آخر تحديث: ديسمبر ٢٠٢٦
             </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {SCHEDULE_SLOTS.map((slot) => (
-              <div
-                key={slot.day}
-                className="flex flex-col justify-between rounded-2xl border p-5 shadow-soft"
-                style={{
-                  background: "var(--surface)",
-                  borderColor: "var(--border)",
-                  borderTopWidth: "3px",
-                  borderTopColor: slot.accent,
-                }}
+          <div
+            className="overflow-hidden rounded-2xl border shadow-soft"
+            style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+          >
+            {SCHEDULE_SLOTS.map((slot, index) => (
+              <Link
+                key={slot.href}
+                href={slot.href}
+                className={`group flex flex-col gap-3 p-5 transition-colors hover:bg-[var(--bg-soft)] sm:flex-row sm:items-center sm:justify-between sm:p-6 ${
+                  index > 0 ? "border-t" : ""
+                }`}
+                style={{ borderColor: "var(--border)" }}
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="font-ui inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-                      style={{ background: `${slot.accent}18`, color: slot.accent }}
-                    >
-                      <span aria-hidden>{slot.icon}</span>
-                      {slot.day}
+                <div className="flex items-start gap-3.5">
+                  <span
+                    className="mt-2.5 h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: slot.accent }}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-ui text-lg font-bold" style={{ color: "var(--ink)" }}>
+                        قسم «{slot.section}»
+                      </h3>
+                      <span
+                        className="font-ui text-sm transition-transform duration-200 group-hover:-translate-x-1"
+                        style={{ color: "var(--ink-muted)" }}
+                        aria-hidden="true"
+                      >
+                        ←
+                      </span>
+                    </div>
+                    <p className="font-body mt-1 text-sm leading-7" style={{ color: "var(--ink-muted)" }}>
+                      {slot.desc}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-baseline gap-2 pr-6 text-xs sm:flex-col sm:items-end sm:gap-1 sm:pr-0 sm:text-left">
+                  <span className="font-ui text-sm font-bold" style={{ color: "var(--ink)" }}>
+                    {slot.day}
+                    <span className="mx-1.5 font-normal" style={{ color: "var(--ink-muted)" }}>
+                      ·
                     </span>
-                    <span className="font-ui text-[11px] font-medium" style={{ color: "var(--ink-muted)" }}>
+                    <span className="font-medium" style={{ color: "var(--ink-muted)" }}>
                       {slot.note}
                     </span>
-                  </div>
-                  <h3 className="font-ui mt-4 text-lg font-bold" style={{ color: "var(--ink)" }}>
-                    {slot.section}
-                  </h3>
-                  <p className="font-body mt-1.5 text-sm leading-7" style={{ color: "var(--ink-muted)" }}>
-                    {slot.desc}
-                  </p>
-                </div>
-                <div
-                  className="mt-4 flex items-center justify-between gap-2 border-t pt-3 text-xs"
-                  style={{ borderColor: "var(--border)" }}
-                >
-                  <span className="font-ui font-bold" style={{ color: "var(--ink)" }}>
-                    {slot.time}
                   </span>
-                  <span className="font-ui" style={{ color: "var(--ink-muted)" }}>
-                    {slot.zone}
+                  <span className="font-ui text-xs" style={{ color: "var(--ink-muted)" }}>
+                    {slot.time} {slot.zone}
                   </span>
                 </div>
-              </div>
+              </Link>
             ))}
-          </div>
 
-          <div
-            className="mt-5 rounded-2xl border p-5"
-            style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
-          >
-            <p className="font-body text-sm leading-9 sm:text-base" style={{ color: "var(--ink-muted)" }}>
-              مقالاتنا لا تفوت؛ اختيرت المواعيد بعيدًا عن أوقات الصلاة، وإن وصلك إشعارنا وأنت في صلاةٍ
-              أو وردِ قرآنٍ أو مع أهلك أو في عملٍ أو دراسةٍ نافعة، فدَعْه لوقت فراغك — فالكلام النافع
-              ينتظر، أما أوقات الطاعة والبرّ فلا تُؤجَّل.
-            </p>
+            <div
+              className="border-t px-5 py-4 sm:px-6 sm:py-5"
+              style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
+            >
+              <p className="font-body text-sm leading-8 sm:text-[15px]" style={{ color: "var(--ink-muted)" }}>
+                مقالاتنا لا تفوت؛ اختيرت المواعيد بعيدًا عن أوقات الصلاة، وإن وصلك إشعارنا وأنت في
+                صلاةٍ أو وردِ قرآنٍ أو مع أهلك أو في عملٍ أو دراسةٍ نافعة، فدَعْه لوقت فراغك —
+                فالكلام النافع ينتظر، أما أوقات الطاعة والبرّ فلا تُؤجَّل.
+              </p>
+            </div>
           </div>
         </section>
       </main>
