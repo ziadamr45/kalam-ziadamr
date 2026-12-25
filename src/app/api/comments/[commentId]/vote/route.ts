@@ -13,7 +13,7 @@ import { recordServerError } from "@/lib/error-alert";
  *  2. يُمنع التصويت على تعليقك الخاص (400).
  *  3. صوت واحد لكل قارئ لكل تعليق — الضغط مجددًا على الصوت نفسه يُلغيه،
  *     والضغط على الصوت المعاكس يبدّله (لا تصويت مكرر أبدًا).
- *  4. إشعار فوري لصاحب التعليق عند تفاعل جديد (تطبيقًا وفوريًا).
+ *  4. إشعار فوري لصاحب التعليق عند تفاعل جديد (جرس + Web Push بدون بريد مزعج).
  */
 export async function POST(
   request: Request,
@@ -80,7 +80,7 @@ export async function POST(
     } else if (existing) {
       /* بدّل الصوت إلى المعاكس */
       await prisma.commentVote.update({ where: { id: existing.id }, data: { value } });
-      notifyOwner = value === "LIKE"; // التحويل إلى إعجاب = أول إعجاب من هذا القارئ
+      notifyOwner = value === "LIKE";
     } else {
       await prisma.commentVote.create({
         data: { commentId, userId: session.user.id, value },
@@ -88,14 +88,10 @@ export async function POST(
       notifyOwner = value === "LIKE";
     }
 
-    /* ============ «إعجاب قارئ مسجل» +1 نقطة لصاحب التعليق ============
-       تُمنح مرة واحدة لكل قارئ لكل تعليق (قيد dedupKey فريد يحصّن
-       إعادة الإعجاب بعد الإلغاء من التربح)، وبصمت داخل سجل الأثر. */
     if (value === "LIKE" && comment.userId) {
       void awardImpact({
         userId: comment.userId,
         actionType: "COMMENT_LIKED",
-        /* الوزن الحي من التكوين السيادي — الافتراضي +1 */
         articleId: comment.articleId,
         dedupKey: `LIKE:${commentId}:${session.user.id}`,
         reason: "إعجاب قارئ مسجل بتعليقك",
@@ -111,7 +107,7 @@ export async function POST(
     const likes = grouped.find((g) => g.value === "LIKE")?._count.value ?? 0;
     const dislikes = grouped.find((g) => g.value === "DISLIKE")?._count.value ?? 0;
 
-    /* إشعار صاحب التعليق — المرسل المركزي الموحد (تفاعل جديد فقط، لا إشعار عند الإلغاء) */
+    /* إشعار صاحب التعليق — جرس + Web Push فقط (بدون بريد إلكتروني مزعج) */
     if (notifyOwner && comment.userId) {
       const voterName = voter.customName?.trim() || voter.name || "قارئ";
       void dispatchNotification({
@@ -119,10 +115,10 @@ export async function POST(
         type: "COMMENT_LIKED",
         title: "تفاعل جديد مع تعليقك",
         message: `${voterName} أبدى إعجابه بتعليقك على مقال «${comment.article.title.slice(0, 60)}»`,
-        link: `/article/${comment.article.slug}#comments`,
+        link: `/article/${comment.article.slug}#comment-${commentId}`,
         pushTag: "comment-vote",
         metadata: { commentId, value, voterId: session.user.id },
-        channels: "ALL",
+        channels: "IN_APP_AND_PUSH",
       }).catch(() => {});
     }
 

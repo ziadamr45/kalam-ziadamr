@@ -83,9 +83,6 @@ async function celebrateEldersThreshold(userId: string): Promise<void> {
       },
     });
 
-    /* المسار التلقائي للتوثيق (Impact Elite Track): أول من يبلغ 350
-       يُوثَّق فورًا توثيقًا رسميًا بنخبة «أهل الكلمة» — ختم كحلي بلا
-       أي عضوية مميزة (فصل معماري: التوثيق إثبات هوية فقط) */
     try {
       const u = await prisma.user.findUnique({
         where: { id: userId },
@@ -106,8 +103,6 @@ async function celebrateEldersThreshold(userId: string): Promise<void> {
       /* منح التوثيق زينة لا تعطل الاحتفال */
     }
 
-    /* المرسل المركزي الموحد: جرس + بث ويب + بريد المعاملة الاحتفالية
-       (مصفوفة الإرسال: بلوغ 350 = داخل الموقع + Web Push + إيميل) */
     await dispatchNotification({
       userId,
       type: "AHL_AL_KALIMA_UNLOCKED",
@@ -120,7 +115,6 @@ async function celebrateEldersThreshold(userId: string): Promise<void> {
       channels: "ALL",
     }).catch(() => {});
 
-    /* توثيق حي في سجل الأحداث — يصل لمركز نشاط الأدمن فورًا */
     const { logEvent } = await import("@/lib/audit");
     void logEvent({
       type: "USER_VERIFIED",
@@ -134,11 +128,6 @@ async function celebrateEldersThreshold(userId: string): Promise<void> {
   }
 }
 
-/**
- * منح نقاط أثر لقارئ — المعاملة ذرّية: سجل + تحديث الرصيد والرتبة معًا.
- * dedupKey موجود → قيد UNIQUE يمنع أي ازدواج حتى تحت التزامن.
- * dailyCap موجود → عدد مرات مسموح في اليوم الواحد.
- */
 export async function awardImpact(opts: {
   userId: string;
   actionType: ImpactActionType;
@@ -148,7 +137,6 @@ export async function awardImpact(opts: {
   reason?: string | null;
   dailyCap?: number;
 }): Promise<AwardResult> {
-  /* الأوزان الحية من التكوين السيادي — إن لم يُمرر points صراحةً */
   const params = await getImpactParams().catch(() => null);
   const weightKey = opts.actionType as keyof typeof IMPACT_POINTS;
   const resolvedPoints =
@@ -166,7 +154,6 @@ export async function awardImpact(opts: {
 
   try {
     const result = await prisma.$transaction(async (tx) => {
-      /* السقف اليومي — يُفحص داخل المعاملة لمنع السباق */
       if (dailyCap && dailyCap > 0) {
         const todayCount = await tx.impactLog.count({
           where: {
@@ -218,7 +205,6 @@ export async function awardImpact(opts: {
       };
     }
 
-    /* الاحتفال بعد نجاح المعاملة — خارجها كي لا يُعطّل المنح الأصلية */
     if (result.crossedThreshold) void celebrateEldersThreshold(opts.userId);
 
     return {
@@ -229,7 +215,6 @@ export async function awardImpact(opts: {
       points: resolvedPoints,
     };
   } catch (err) {
-    /* ازدواج مفتاح UNIQUE → مُكافأ سابقًا، وليس عطلًا */
     const msg = err instanceof Error ? err.message : "";
     if (msg.includes("Unique constraint") || msg.includes("P2002")) {
       return {
@@ -244,15 +229,6 @@ export async function awardImpact(opts: {
     throw err;
   }
 }
-
-/* ============================================================
-   منطق التمييز العكسي — setCommentFeatured
-   تمييز/إلغاء تمييز تعليق في معاملة قاعدة بيانات واحدة ذرّية:
-   العلم + السجل + الرصيد + إشعار الجرس. البوابة updateMany الشرطية
-   (isInspiring:false→true أو العكس) ملغومة ضد السباق: طلبان متزامنان
-   يُنجّح أحدهما فقط — لا ازدواج +10 ولا خصم مزدوج أبدًا.
-   إعادة التمييز بعد إلغائه مسموحة ومتجاورة (+10 ثم -10 = صافي صفر).
-   ============================================================ */
 
 export type FeatureResult =
   | { ok: true; featured: boolean; points: number; impactScore: number; rank: string }
@@ -278,7 +254,6 @@ export async function setCommentFeatured(opts: {
     return { ok: false, error: "التمييز للتعليقات المسجلة بحساب نشط فقط", status: 400 };
   }
 
-  /* الأوزان الحية من التكوين السيادي — إن لم تُقرأ عادت الافتراضية */
   const params = await getImpactParams().catch(() => null);
   const inspiringPoints = params?.COMMENT_INSPIRING ?? IMPACT_POINTS.COMMENT_INSPIRING;
   const unfeaturedPoints = params?.COMMENT_UNFEATURED ?? IMPACT_POINTS.COMMENT_UNFEATURED;
@@ -286,7 +261,6 @@ export async function setCommentFeatured(opts: {
 
   try {
     const outcome = await prisma.$transaction(async (tx) => {
-      /* البوابة الملغومة ضد التزامن: التحويل الشرطي للحالة فقط ينجح */
       const flipped = await tx.comment.updateMany({
         where: { id: comment.id, isInspiring: !opts.featured },
         data: { isInspiring: opts.featured },
@@ -319,8 +293,6 @@ export async function setCommentFeatured(opts: {
         data: { impactScore: newScore, intellectualRank: newRank },
       });
 
-      /* الإشعار يمر عبر المرسل المركزي بعد نجاح المعاملة — لا كتابة مباشرة */
-
       return { conflict: false as const, impactScore: newScore, rank: newRank };
     });
 
@@ -334,7 +306,6 @@ export async function setCommentFeatured(opts: {
       };
     }
 
-    /* مصفوفة الإرسال: تمييز = داخل الموقع + Web Push، وإلغاؤه = داخل الموقع فقط */
     if (comment.userId) {
       void dispatchNotification({
         userId: comment.userId,
@@ -343,10 +314,10 @@ export async function setCommentFeatured(opts: {
         message: opts.featured
           ? `تم تمييز تعليقك بمقال «${comment.article.title}» (+${inspiringPoints} نقاط). السبب: ${opts.reason}`
           : `تم إلغاء تمييز تعليقك بمقال «${comment.article.title}» (${unfeaturedPoints} نقاط). السبب: ${opts.reason}`,
-        link: `/article/${comment.article.slug}`,
+        link: `/article/${comment.article.slug}#comment-${comment.id}`,
         pushTag: opts.featured ? "inspiring-comment" : "uninspiring-comment",
         metadata: { reason: opts.reason, pointsDelta: points, articleId: comment.article.id },
-        channels: opts.featured ? "ALL" : "IN_APP",
+        channels: opts.featured ? "IN_APP_AND_PUSH" : "IN_APP",
       }).catch(() => {});
     }
 
@@ -362,10 +333,6 @@ export async function setCommentFeatured(opts: {
   }
 }
 
-/**
- * حساب مدة القراءة المتأنية المطلوبة لمقال — تتناسب طرديًا مع عدد كلماته.
- * سرعة قارئ عربي متأنٍ ≈ 185 كلمة/دقيقة، بحد أدنى 20 ثانية وأقصى 4 دقائق.
- */
 export function requiredReadSeconds(content: string): number {
   const words = content.replace(/\[\[[^\]]+\]\]/g, " ").split(/\s+/).filter(Boolean).length;
   return Math.round(Math.min(240, Math.max(20, words / 3.1)));

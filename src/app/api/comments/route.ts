@@ -211,8 +211,9 @@ export async function POST(request: Request) {
           type: "COMMENT_REPLY",
           title: "رد جديد على تعليقك",
           message: `${session.user.name ?? "قارئ"} ردّ على تعليقك في مقال «${article.title}»: ${trimmed.slice(0, 100)}${trimmed.length > 100 ? "…" : ""}`,
-          link: `/article/${article.slug}#comments`,
+          link: `/article/${article.slug}#comment-${created.id}`,
           pushTag: `comment-reply-${rootParentId}`,
+          channels: "IN_APP_AND_PUSH",
         }).catch(() => {});
       }
     }
