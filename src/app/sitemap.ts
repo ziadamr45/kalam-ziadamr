@@ -23,8 +23,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  /* الروابط القصيرة هي الـcanonical الآن — تُعلن في الخريطة، والسلَج يبقى شغالًا */
   const articleEntries: MetadataRoute.Sitemap = articles.map((a) => ({
-    url: `${SITE_URL}/article/${a.slug}`,
+    url: a.shortCode ? `${SITE_URL}/a/${a.shortCode}` : `${SITE_URL}/article/${encodeURIComponent(a.slug)}`,
     lastModified: a.updatedAt,
     changeFrequency: "weekly",
     priority: 0.8,
