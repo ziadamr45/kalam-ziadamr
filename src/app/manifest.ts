@@ -60,7 +60,7 @@ const SCREEN_SETS: Record<DeviceClass, { prefix: string; sizes: string; formFact
   desktop: { prefix: "acct-desktop", sizes: "1920x1080", formFactor: "wide" },
 };
 
-const SCREEN_VERSION = 4;
+const SCREEN_VERSION = 4; /* v4: طقم الحساب المسجَّل للتابلت والكمبيوتر */
 
 function deviceFromUserAgent(ua: string): DeviceClass {
   const s = ua.toLowerCase();
