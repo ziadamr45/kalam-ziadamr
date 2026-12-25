@@ -18,6 +18,7 @@ import { PrivacyToolsCard } from "@/components/privacy-tools-card";
 import { FirstVisitHint } from "@/components/first-visit-hint";
 import { ProposalForm } from "@/components/proposal-form";
 import { RankBadge } from "@/components/rank-badge";
+import { ProfileActivityTabs } from "@/components/profile-activity-tabs";
 import { parsePrivileges, PRIVILEGE_LABELS, roleLabelAr } from "@/lib/vip";
 import { verificationSealColor, verificationSealLabel, parseSocialLinks } from "@/lib/verification-meta";
 import PushPromptCapsule from "@/components/push-prompt-capsule";
@@ -34,12 +35,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-const STATUS_LABEL: Record<string, { text: string; color: string }> = {
-  PENDING: { text: "بانتظار المراجعة", color: "#b58a2c" },
-  APPROVED: { text: "منشور", color: "#3c7a4e" },
-  REJECTED: { text: "مرفوض", color: "#b4443c" },
-};
 
 const DEVICE_TYPE_LABEL: Record<string, string> = {
   mobile: "هاتف",
@@ -84,7 +79,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     redirect("/auth/login?callback=/profile");
   }
 
-  const [user, logs, comments, loginLogs] = await Promise.all([
+  const [user, logs, comments, likedInteractions, loginLogs] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.user.id },
       select: {
@@ -148,6 +143,25 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 id: true,
                 content: true,
                 user: { select: { name: true, customName: true } },
+              },
+            },
+          },
+        })
+      : Promise.resolve([]),
+    tab === "profile"
+      ? prisma.interaction.findMany({
+          where: { userId: session.user.id, value: 1 },
+          orderBy: { updatedAt: "desc" },
+          take: 20,
+          select: {
+            id: true,
+            updatedAt: true,
+            article: {
+              select: {
+                slug: true,
+                title: true,
+                summary: true,
+                section: { select: { name: true } },
               },
             },
           },
@@ -368,8 +382,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </section>
 
         <section className="mx-auto mt-5 grid max-w-3xl grid-cols-3 gap-3 px-4 sm:px-6">
-          <div
-            className="rounded-2xl border p-4 text-center shadow-soft"
+          <a
+            href="#my-activity"
+            className="rounded-2xl border p-4 text-center shadow-soft transition-all hover:scale-[1.02]"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
             <p className="font-body text-2xl font-bold" style={{ color: "var(--accent-strong)" }}>
@@ -378,7 +393,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <p className="mt-1 text-xs" style={{ color: "var(--ink-muted)" }}>
               تعليقاتي
             </p>
-          </div>
+          </a>
           <Link
             href="/saved"
             prefetch={true}
@@ -392,8 +407,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               محفوظاتي ↗
             </p>
           </Link>
-          <div
-            className="rounded-2xl border p-4 text-center shadow-soft"
+          <a
+            href="#my-activity"
+            className="rounded-2xl border p-4 text-center shadow-soft transition-all hover:scale-[1.02]"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
             <p className="font-body text-2xl font-bold" style={{ color: "var(--accent-strong)" }}>
@@ -402,7 +418,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <p className="mt-1 text-xs" style={{ color: "var(--ink-muted)" }}>
               تفاعلاتي
             </p>
-          </div>
+          </a>
         </section>
 
         {user.isVip && (() => {
@@ -697,114 +713,29 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </section>
         )}
 
-        <section className="mx-auto mt-8 max-w-3xl px-4 pb-16 sm:px-6 sm:pb-20">
-          <h2 className="mb-4 font-ui text-lg font-bold" style={{ color: "var(--ink)" }}>
-            تعليقاتي
-          </h2>
-
-          {comments.length === 0 ? (
-            <div className="rounded-2xl border border-dashed p-10 text-center" style={{ borderColor: "var(--border)", color: "var(--ink-muted)" }}>
-              <p className="font-body text-base leading-8">
-                لم تشارك في الحوار بعد..
-                <br />
-                رأيك فيه لازمة — عبّر بأدب.
-              </p>
-              <a
-                href="/"
-                className="mt-4 inline-block rounded-full px-5 py-2 text-sm font-bold transition-all hover:scale-105"
-                style={{ background: "var(--accent)", color: "#fff" }}
-              >
-                تصفّح المقالات
-              </a>
-            </div>
-          ) : (
-            <ul className="space-y-3">
-              {comments.map((c) => {
-                const badge = STATUS_LABEL[c.status] ?? STATUS_LABEL.PENDING;
-                const isReply = Boolean(c.parentId);
-                const parentAuthor = c.parent?.user ? displayName(c.parent.user) : "قارئ";
-                const commentHref = c.article?.slug ? `/article/${c.article.slug}#comment-${c.id}` : null;
-                return (
-                  <li
-                    key={c.id}
-                    className="rounded-2xl border p-5 shadow-soft transition-colors hover:border-(--accent)"
-                    style={{ background: "var(--surface)", borderColor: "var(--border)" }}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      {commentHref && c.article ? (
-                        <Link
-                          href={commentHref}
-                          prefetch={true}
-                          className="text-xs font-bold hover:underline"
-                          style={{ color: "var(--accent-strong)" }}
-                        >
-                          {c.article.title}
-                        </Link>
-                      ) : (
-                        <span className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                          مقال محذوف
-                        </span>
-                      )}
-                      <span
-                        className="rounded-full px-2.5 py-0.5 text-[10px] font-bold"
-                        style={{ background: "var(--accent-soft)", color: badge.color }}
-                      >
-                        {badge.text}
-                      </span>
-                    </div>
-                    {isReply && (
-                      <div
-                        className="mt-2.5 rounded-xl border-r-2 px-3 py-2 text-right"
-                        style={{ background: "var(--bg-soft)", borderColor: "var(--accent)" }}
-                      >
-                        <p className="flex items-center gap-1.5 text-[11px] font-bold" style={{ color: "var(--accent-strong)" }}>
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                            <polyline points="9 14 4 9 9 4" />
-                            <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
-                          </svg>
-                          <span>رد على {parentAuthor}</span>
-                        </p>
-                        {c.parent?.content && (
-                          <p className="mt-0.5 line-clamp-1 text-[11px]" style={{ color: "var(--ink-muted)" }}>
-                            «{c.parent.content}»
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    <p className="mt-3 text-sm leading-7" style={{ color: "var(--ink)" }}>
-                      {c.content}
-                    </p>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                        {formatArabicDate(c.createdAt)}
-                      </p>
-                      {commentHref && (
-                        <Link
-                          href={commentHref}
-                          prefetch={true}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold hover:underline"
-                          style={{ color: "var(--accent-strong)" }}
-                        >
-                          <span>{isReply ? "الانتقال إلى الرد" : "الانتقال إلى التعليق"}</span>
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                            <path d="M19 12H5" />
-                            <path d="m11 6-6 6 6 6" />
-                          </svg>
-                        </Link>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {approvedCount > 0 && (
-            <p className="mt-6 text-center text-[11px]" style={{ color: "var(--ink-muted)" }}>
-              نُشر {new Intl.NumberFormat("ar-EG").format(approvedCount)} من مشاركاتك هنا.
-            </p>
-          )}
-        </section>
+        <ProfileActivityTabs
+          approvedCount={approvedCount}
+          comments={comments.map((c) => ({
+            id: c.id,
+            parentId: c.parentId,
+            content: c.content,
+            status: c.status,
+            createdAt: c.createdAt.toISOString(),
+            article: c.article ? { slug: c.article.slug, title: c.article.title } : null,
+            parentAuthor: c.parent?.user ? displayName(c.parent.user) : null,
+            parentContent: c.parent?.content ?? null,
+          }))}
+          likedArticles={likedInteractions.map((i) => ({
+            id: i.id,
+            likedAt: i.updatedAt.toISOString(),
+            article: {
+              slug: i.article.slug,
+              title: i.article.title,
+              summary: i.article.summary,
+              sectionName: i.article.section?.name ?? null,
+            },
+          }))}
+        />
           </>
         )}
 
