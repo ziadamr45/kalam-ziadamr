@@ -523,6 +523,7 @@ export function QuoteGenerator({
   articleId,
   articleTitle,
   articleSlug,
+  articleShortCode = null,
   articleCover = null,
   containerSelector,
   suggestedQuotes = [],
@@ -531,11 +532,15 @@ export function QuoteGenerator({
   articleId: string;
   articleTitle: string;
   articleSlug: string;
+  /* كود المسار القصير — يُفضَّل في روابط المشاركة ليكون ASCII مقروءًا بدل السلَج العربي المرمَّز */
+  articleShortCode?: string | null;
   articleCover?: string | null;
   containerSelector: string;
   suggestedQuotes?: string[];
   readingTool?: boolean;
 }) {
+  /* مسار المشاركة: المسار القصير إن وُجد كود، وإلا السلَج كما كان تمامًا */
+  const sharePath = articleShortCode ? `/a/${articleShortCode}` : `/article/${articleSlug}`;
   const { data: session } = useSession();
   const { toast } = useDialogs();
   const [selectedText, setSelectedText] = useState("");
@@ -676,14 +681,14 @@ export function QuoteGenerator({
   const [copied, setCopied] = useState(false);
   const copySelection = useCallback(async () => {
     const text = stripMarkdown(selectedText);
-    const payload = `${text}\n— منصة كلام له لازمة\n${window.location.origin}/article/${articleSlug}`;
+    const payload = `${text}\n— منصة كلام له لازمة\n${window.location.origin}${sharePath}`;
     try {
       await navigator.clipboard.writeText(payload);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
       trackShareBySlug(articleSlug, "copy-source", selectedText.length);
     } catch {}
-  }, [selectedText, articleSlug]);
+  }, [selectedText, articleSlug, sharePath]);
 
   /* بحث جوجل عن التحديد مباشرة — البديل العملي لقائمة النظام المتحركة:
      القائمة الأصلية للمتصفح/النظام لا يمكن إزالتها (طبقة النظام)، لكن لم نعد
@@ -701,7 +706,7 @@ export function QuoteGenerator({
   /* مشاركة مباشرة عبر مشاركة النظام مع سقوط آمن إلى النسخ */
   const shareSelection = useCallback(async () => {
     const text = stripMarkdown(selectedText);
-    const url = `${window.location.origin}/article/${articleSlug}`;
+    const url = `${window.location.origin}${sharePath}`;
     try {
       if (typeof navigator.share === "function") {
         await navigator.share({ title: articleTitle, text: `${text}\n— منصة كلام له لازمة`, url });
@@ -713,7 +718,7 @@ export function QuoteGenerator({
         trackShareBySlug(articleSlug, "copy-source", selectedText.length);
       }
     } catch {}
-  }, [selectedText, articleSlug, articleTitle]);
+  }, [selectedText, articleSlug, articleTitle, sharePath]);
 
   /* الرسم السينمائي — ينتظر الخطوط ثم الغلاف وQR ثم يرسم دفعة واحدة */
   useEffect(() => {
@@ -726,7 +731,7 @@ export function QuoteGenerator({
         const fonts = resolveCardFonts();
         const [cover, qrImg] = await Promise.all([
           loadCover(articleCover),
-          loadQR(`${SITE_URL}/article/${articleSlug}`),
+          loadQR(`${SITE_URL}${sharePath}`),
           loadCardFonts(fonts),
         ]);
         if (cancelled || !canvasRef.current) return;
@@ -749,7 +754,7 @@ export function QuoteGenerator({
     return () => {
       cancelled = true;
     };
-  }, [open, selectedText, size, variant, articleTitle, articleCover, articleSlug]);
+  }, [open, selectedText, size, variant, articleTitle, articleCover, articleSlug, sharePath]);
 
   /**
    * خطاف «حفظ ومشاركة الاقتباس» (+3 أثر — مرتان يوميًا بسقف خادمي):

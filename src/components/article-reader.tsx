@@ -36,6 +36,8 @@ function withCoverWatermark(url: string | null): string | null {
 type ReaderArticle = {
   id: string;
   slug: string;
+  /* الرمز القصير ASCII للمشاركة /a/<code> — قد يكون null لمقال لم يُولَّد له كود بعد */
+  shortCode?: string | null;
   title: string;
   summary: string;
   content: string;
@@ -641,6 +643,7 @@ export function ArticleReader({
                 articleId={article.id}
                 articleTitle={article.title}
                 articleSlug={article.slug}
+                articleShortCode={article.shortCode ?? null}
                 articleCover={article.coverImage}
                 containerSelector="#article-body"
                 suggestedQuotes={suggestedQuotes}
