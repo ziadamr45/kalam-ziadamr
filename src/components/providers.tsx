@@ -7,6 +7,7 @@ import { OnboardingExperience } from "@/components/onboarding-experience";
 import { DialogProvider } from "@/components/ui/dialogs";
 import { AuthGateOverlay } from "@/components/auth-gate";
 import { NotificationToasts } from "@/components/notification-bell";
+import { PullToRefresh } from "@/components/pull-to-refresh";
 
 /* ============================ الثيم ============================ */
 
@@ -263,6 +264,7 @@ export function Providers({
       <ThemeProvider>
         {/* نظام النوافذ والتنبيهات الموحد — لا نوافذ متصفح تقليدية إطلاقًا */}
         <DialogProvider>
+          <PullToRefresh />
           {children}
           {/* تجربة التهيئة الموحدة — لا ترسم شيئًا إلا للأعضاء الجدد بعد حسم الجلسة */}
           <OnboardingExperience />
