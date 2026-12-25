@@ -15,8 +15,71 @@ export type PersonalizedArticleItem = {
   section: { name: string; slug: string } | null;
 };
 
+type ShelfCacheEntry = {
+  userId: string | null;
+  articles: PersonalizedArticleItem[];
+  fetchedAt: number;
+};
+
 const CACHE_TTL_MS = 5 * 60 * 1000;
-let shelfCache: { userId: string; articles: PersonalizedArticleItem[]; fetchedAt: number } | null = null;
+const STORAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const SHELF_STORAGE_KEY = "kalam_personalized_shelf_v1";
+const WAS_LOGGED_IN_KEY = "kalam_was_logged_in";
+
+let shelfCache: ShelfCacheEntry | null = null;
+let inflightFetch: Promise<{ unauthorized: boolean; articles: PersonalizedArticleItem[] | null }> | null = null;
+
+function readStoredShelf(): ShelfCacheEntry | null {
+  try {
+    const raw = window.localStorage.getItem(SHELF_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ShelfCacheEntry> | null;
+    if (!parsed || !Array.isArray(parsed.articles) || typeof parsed.fetchedAt !== "number") {
+      return null;
+    }
+    if (Date.now() - parsed.fetchedAt > STORAGE_MAX_AGE_MS) {
+      window.localStorage.removeItem(SHELF_STORAGE_KEY);
+      return null;
+    }
+    return {
+      userId: typeof parsed.userId === "string" ? parsed.userId : null,
+      articles: parsed.articles,
+      fetchedAt: parsed.fetchedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredShelf(entry: ShelfCacheEntry) {
+  shelfCache = entry;
+  try {
+    window.localStorage.setItem(SHELF_STORAGE_KEY, JSON.stringify(entry));
+  } catch {}
+}
+
+function clearStoredShelf() {
+  shelfCache = null;
+  try {
+    window.localStorage.removeItem(SHELF_STORAGE_KEY);
+  } catch {}
+}
+
+function fetchPersonalizedOnce(): Promise<{ unauthorized: boolean; articles: PersonalizedArticleItem[] | null }> {
+  if (inflightFetch) return inflightFetch;
+  inflightFetch = fetch("/api/personalized", { cache: "no-store" })
+    .then(async (res) => {
+      if (res.status === 401) return { unauthorized: true, articles: null };
+      if (!res.ok) return { unauthorized: false, articles: null };
+      const data = (await res.json()) as { articles?: PersonalizedArticleItem[] } | null;
+      return { unauthorized: false, articles: Array.isArray(data?.articles) ? data.articles : null };
+    })
+    .catch(() => ({ unauthorized: false, articles: null }))
+    .finally(() => {
+      inflightFetch = null;
+    });
+  return inflightFetch;
+}
 
 export function PersonalizedShelf({ articles: initialArticles }: { articles?: PersonalizedArticleItem[] }) {
   const { data: session, status } = useSession();
@@ -25,10 +88,9 @@ export function PersonalizedShelf({ articles: initialArticles }: { articles?: Pe
   const [articles, setArticles] = useState<PersonalizedArticleItem[]>(() => {
     if (initialArticles) return initialArticles;
     if (
-      userId &&
       shelfCache &&
-      shelfCache.userId === userId &&
-      Date.now() - shelfCache.fetchedAt < CACHE_TTL_MS
+      (!userId || !shelfCache.userId || shelfCache.userId === userId) &&
+      Date.now() - shelfCache.fetchedAt < STORAGE_MAX_AGE_MS
     ) {
       return shelfCache.articles;
     }
@@ -42,30 +104,49 @@ export function PersonalizedShelf({ articles: initialArticles }: { articles?: Pe
       return;
     }
     if (status === "unauthenticated") {
-      shelfCache = null;
+      clearStoredShelf();
       setArticles([]);
       return;
     }
-    if (status !== "authenticated" || !userId) return;
 
-    if (
-      shelfCache &&
-      shelfCache.userId === userId &&
-      Date.now() - shelfCache.fetchedAt < CACHE_TTL_MS
-    ) {
-      setArticles(shelfCache.articles);
-      return;
+    let wasLoggedIn = false;
+    try {
+      wasLoggedIn = window.localStorage.getItem(WAS_LOGGED_IN_KEY) === "1";
+    } catch {}
+
+    /* عرض فوري من الكاش المحلي قبل اكتمال الشبكة دون أي تعارض ترطيب */
+    const stored = shelfCache ?? readStoredShelf();
+    if (stored && (!userId || !stored.userId || stored.userId === userId)) {
+      shelfCache = stored;
+      if (stored.articles.length > 0) {
+        setArticles(stored.articles);
+      }
+      /* كاش حديث لنفس المستخدم — لا داعي لطلب جديد */
+      if (userId && stored.userId === userId && Date.now() - stored.fetchedAt < CACHE_TTL_MS) {
+        return;
+      }
     }
 
+    /* ابدأ جلب التوصيات بالتوازي مع فحص الجلسة بدل انتظار useSession() */
+    const shouldFetch = (status === "authenticated" && Boolean(userId)) || (status === "loading" && wasLoggedIn);
+    if (!shouldFetch) return;
+
     let cancelled = false;
-    fetch("/api/personalized", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { articles?: PersonalizedArticleItem[] } | null) => {
-        if (cancelled || !data?.articles) return;
-        shelfCache = { userId, articles: data.articles, fetchedAt: Date.now() };
-        setArticles(data.articles);
-      })
-      .catch(() => {});
+    void fetchPersonalizedOnce().then(({ unauthorized, articles: fresh }) => {
+      if (cancelled) return;
+      if (unauthorized) {
+        clearStoredShelf();
+        setArticles([]);
+        return;
+      }
+      if (!fresh) return;
+      writeStoredShelf({
+        userId: userId ?? shelfCache?.userId ?? null,
+        articles: fresh,
+        fetchedAt: Date.now(),
+      });
+      setArticles(fresh);
+    });
 
     return () => {
       cancelled = true;
