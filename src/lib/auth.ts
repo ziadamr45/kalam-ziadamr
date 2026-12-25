@@ -243,15 +243,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             session.user.deviceHash = token.dvh;
           }
           /* الهوية المعروضة حيًا من قاعدة البيانات:
-             الاسم المخصص والصورة الشخصية أولًا ثم بيانات Google الأصلية —
-             فيتكيف الهيدر والقوائم فور أي تعديل من صفحة الملف الشخصي */
+             الاسم المخصص والصورة الشخصية والإطار أولًا ثم بيانات Google الأصلية —
+             فيتكيف الهيدر والقوائم فورًا دون وميض أو انتظار /api/profile */
           const dbUser = await prisma.user.findUnique({
             where: { id: String(token.uid) },
-            select: { image: true, name: true, customName: true, customImage: true },
+            select: {
+              image: true,
+              name: true,
+              customName: true,
+              customImage: true,
+              avatarFrame: true,
+            },
           });
           if (dbUser) {
             session.user.image = dbUser.customImage?.trim() || dbUser.image || null;
             session.user.name = dbUser.customName?.trim() || dbUser.name || null;
+            (session.user as { avatarFrame?: string | null }).avatarFrame =
+              dbUser.avatarFrame ?? null;
           }
         }
       } catch {
