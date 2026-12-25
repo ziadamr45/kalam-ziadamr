@@ -65,7 +65,7 @@ const SCREEN_SETS: Record<DeviceClass, { prefix: string; sizes: string; formFact
   desktop: { prefix: "acct-desktop", sizes: "1920x1080", formFactor: "wide" },
 };
 
-const SCREEN_VERSION = 5; /* v5: + ملفي والمحاور الفكري ومكتبتي للتابلت والكمبيوتر */
+const SCREEN_VERSION = 5; /* v5: + ملفي والمحاور الفكري ومكتبتي في طقم التابلت والكمبيوتر */
 
 function deviceFromUserAgent(ua: string): DeviceClass {
   const s = ua.toLowerCase();
