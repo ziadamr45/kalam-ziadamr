@@ -117,12 +117,66 @@ export function CommentsSection({
 
   /* الردود على نمط فيسبوك ويوتيوب: مطوية افتراضيًا + مستوى واحد مع إشارة @الاسم */
   const [expandedReplies, setExpandedReplies] = useState<Record<string, boolean>>({});
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
   const [replyFor, setReplyFor] = useState<{ commentId: string; rootId: string; authorName: string } | null>(null);
   const [replyContent, setReplyContent] = useState("");
   const [replyError, setReplyError] = useState<string | null>(null);
   const [replyBusy, setReplyBusy] = useState<string | null>(null);
   const [replySentFor, setReplySentFor] = useState<string | null>(null);
   const [honey, setHoney] = useState("");
+
+  /* فتح الردود تلقائيًا + تمرير وتمييز التعليق المستهدف عند الوصول عبر #comment-<id> أو من الإشعارات */
+  useEffect(() => {
+    let scrollTimer: number | null = null;
+
+    const focusCommentById = (targetId: string) => {
+      if (!targetId) return;
+      const target = comments.find((c) => c.id === targetId);
+      if (!target) return;
+
+      if (target.parentId) {
+        setExpandedReplies((prev) => (prev[target.parentId!] ? prev : { ...prev, [target.parentId!]: true }));
+      }
+
+      if (scrollTimer !== null) window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        scrollTimer = null;
+        const el = document.getElementById(`comment-${targetId}`);
+        if (!el) return;
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        setHighlightedId(targetId);
+        if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
+        highlightTimerRef.current = window.setTimeout(() => {
+          highlightTimerRef.current = null;
+          setHighlightedId((curr) => (curr === targetId ? null : curr));
+        }, 3500);
+      }, target.parentId ? 140 : 60);
+    };
+
+    const focusFromHash = () => {
+      const m = window.location.hash.match(/^#comment-([a-zA-Z0-9_-]+)$/);
+      if (m?.[1]) focusCommentById(m[1]);
+    };
+
+    const onCustomFocus = (e: Event) => {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      if (id) focusCommentById(id);
+    };
+
+    focusFromHash();
+    window.addEventListener("hashchange", focusFromHash);
+    window.addEventListener("kalam:focus-comment", onCustomFocus);
+    return () => {
+      if (scrollTimer !== null) window.clearTimeout(scrollTimer);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+        highlightTimerRef.current = null;
+      }
+      window.removeEventListener("hashchange", focusFromHash);
+      window.removeEventListener("kalam:focus-comment", onCustomFocus);
+    };
+  }, [comments]);
 
   const [myVotes, setMyVotes] = useState<Record<string, "LIKE" | "DISLIKE">>({});
   const [voteCounts, setVoteCounts] = useState<Record<string, { likes: number; dislikes: number }>>(
@@ -540,7 +594,8 @@ export function CommentsSection({
     return (
       <li
         key={c.id}
-        className={`rounded-2xl border shadow-soft transition-colors ${isReply ? "p-4" : "p-5"}`}
+        id={`comment-${c.id}`}
+        className={`scroll-mt-28 rounded-2xl border shadow-soft transition-all duration-300 ${isReply ? "p-4" : "p-5"} ${highlightedId === c.id ? "ring-2 ring-(--accent) ring-offset-2 ring-offset-(--bg)" : ""}`}
         style={
           c.authorAccent
             ? { background: "var(--surface)", borderColor: c.authorAccent, borderWidth: 2 }
