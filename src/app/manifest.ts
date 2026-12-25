@@ -46,11 +46,16 @@ const STATIC_SHORTCUTS: Shortcut[] = [
 
 type DeviceClass = "phone" | "tablet" | "desktop";
 
+/* صفحات الشاشات. الصفحات التي تحتاج حسابًا (ملفي، مكتبتي) تُلتقط من حالة عضو
+   مسجَّل، فلا تُضاف لطقم التليفون الذي يُلتقط من حالة الزائر. */
 const SCREEN_PAGES = [
   { key: "home", label: "الواجهة الرئيسية — شعار المنصة وأحدث المقالات والأقسام" },
   { key: "article", label: "صفحة المقال — تشكيل حرفي متقن ومشغل تلاوة صوتي متزامن" },
+  { key: "discuss", label: "المحاور الفكري — ناقش أفكار المقال في حوار فكري رصين", signedInOnly: true },
   { key: "section", label: "صفحة القسم — مقالات مرتبة من الأحدث" },
   { key: "search", label: "البحث الفكري — نتائج فورية مع تظليل الكلمة" },
+  { key: "library", label: "مكتبتي — قراءاتك المحفوظة متزامنة عبر أجهزتك", signedInOnly: true },
+  { key: "profile", label: "ملفي — حسابك وإنجازاتك في رحلتك الفكرية", signedInOnly: true },
   { key: "about", label: "عن المنصة — الفكرة والمنهج" },
 ] as const;
 
@@ -60,7 +65,7 @@ const SCREEN_SETS: Record<DeviceClass, { prefix: string; sizes: string; formFact
   desktop: { prefix: "acct-desktop", sizes: "1920x1080", formFactor: "wide" },
 };
 
-const SCREEN_VERSION = 4; /* v4: طقم الحساب المسجَّل للتابلت والكمبيوتر */
+const SCREEN_VERSION = 5; /* v5: + ملفي والمحاور الفكري ومكتبتي للتابلت والكمبيوتر */
 
 function deviceFromUserAgent(ua: string): DeviceClass {
   const s = ua.toLowerCase();
@@ -74,7 +79,8 @@ function deviceFromUserAgent(ua: string): DeviceClass {
 
 function buildScreenshots(device: DeviceClass, mode: "light" | "dark"): MetadataRoute.Manifest["screenshots"] {
   const set = SCREEN_SETS[device];
-  return SCREEN_PAGES.map((page) => ({
+  const pages = SCREEN_PAGES.filter((page) => device !== "phone" || !("signedInOnly" in page));
+  return pages.map((page) => ({
     src: `/screenshots/${set.prefix}-${mode}-${page.key}.png?v=${SCREEN_VERSION}`,
     sizes: set.sizes,
     type: "image/png",
