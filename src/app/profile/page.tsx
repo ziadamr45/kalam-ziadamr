@@ -22,7 +22,8 @@ import { parsePrivileges, PRIVILEGE_LABELS, roleLabelAr } from "@/lib/vip";
 import { verificationSealColor, verificationSealLabel, parseSocialLinks } from "@/lib/verification-meta";
 import PushPromptCapsule from "@/components/push-prompt-capsule";
 import { displayName } from "@/lib/identity";
-import { IMPACT_ACTION_LABEL, ImpactLogButton } from "@/components/impact-log-modal";
+import { IMPACT_ACTION_LABEL } from "@/lib/impact-labels";
+import { ImpactLogButton } from "@/components/impact-log-modal";
 import { ImpactGuideButton } from "@/components/impact-guide-modal";
 import { RANKS, rankMeta, canSendProposals } from "@/lib/ranks";
 import { formatArabicDate } from "@/lib/utils";
@@ -46,11 +47,27 @@ const DEVICE_TYPE_LABEL: Record<string, string> = {
   desktop: "حاسوب",
 };
 
-const RANK_STAGE_PERKS: Record<string, string> = {
-  "قارئ متأمل": "بداية الرحلة • إطار «سطرك الأول» عند ٢٥ نقطة • ٦ رسائل في المحاور الفكري",
-  "محاور واعد": "يُفتح إطار «مدادك الرصين» • ٦ رسائل في المحاور الفكري",
-  "عقل رصين": "يُفتح إطار «غصن أثرك» • وعند ٢٥٠ «كلمتك لها لازمة» • ٩ رسائل للمحاور",
-  "أهل الكلمة": "أعلى رتبة فكرية • إطار «منارة فكرك» + ١٢ رسالة للمحاور + قناة المقترحات الخاصة",
+function formatLoginDeviceTitle(l: { deviceType: string | null; browser: string | null; os: string | null }): string {
+  const baseType = DEVICE_TYPE_LABEL[l.deviceType ?? ""] ?? "جهاز";
+  const rawOs = (l.os ?? "").trim();
+  const browser = (l.browser ?? "").trim();
+
+  if (rawOs.includes("•")) {
+    const [osPart, modelPart] = rawOs.split("•").map((s) => s.trim());
+    const headline = modelPart ? `${baseType} ${modelPart}` : baseType;
+    const sub = [browser, osPart].filter(Boolean).join(" على ");
+    return sub ? `${headline} (${sub})` : headline;
+  }
+
+  const agent = [browser, rawOs].filter(Boolean).join(" على ");
+  return agent ? `${baseType} (${agent})` : baseType;
+}
+
+const RANK_STAGE_PERKS: Record<string, string[]> = {
+  "قارئ متأمل": ["٦ رسائل/مقال للمحاور", "إطار «سطرك الأول» عند ٢٥ نقطة"],
+  "محاور واعد": ["٦ رسائل/مقال للمحاور", "إطار «مدادك الرصين»"],
+  "عقل رصين": ["٩ رسائل/مقال للمحاور", "إطار «غصن أثرك»", "إطار «كلمتك لها لازمة» عند ٢٥٠"],
+  "أهل الكلمة": ["١٢ رسالة/مقال للمحاور", "إطار «منارة فكرك»", "قناة المقترحات الخاصة"],
 };
 
 const TABS: Array<{ key: string; href: string; label: string }> = [
@@ -231,8 +248,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             className="flex flex-col items-center gap-5 rounded-3xl border p-6 shadow-lift sm:flex-row sm:gap-6 sm:p-8 sm:text-right"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
-            <div className="flex flex-col items-center gap-2">
-              <div className="relative">
+            <div className="flex flex-col items-center gap-2.5">
+              <div className="relative p-1.5">
                 {user.customImage || user.image ? (
                   <ProfileAvatarLightbox
                     src={user.customImage || (user.image as string)}
@@ -464,14 +481,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               />
             </div>
 
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
               {RANKS.map((r) => {
                 const current = r.key === meta.key;
                 const reached = user.impactScore >= r.min;
+                const perks = RANK_STAGE_PERKS[r.key] ?? [r.hint];
                 return (
                   <div
                     key={r.key}
-                    className="rounded-xl border px-3 py-2.5"
+                    className="rounded-xl border px-3.5 py-3"
                     style={{
                       background: current ? r.soft : "var(--bg-soft)",
                       borderColor: current ? r.color : "var(--border)",
@@ -479,27 +497,39 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold" style={{ color: current ? r.color : "var(--ink)" }}>
-                        {r.key} ({new Intl.NumberFormat("ar-EG").format(r.min)}+)
+                        {r.key} (+{new Intl.NumberFormat("ar-EG").format(r.min)})
                       </span>
                       <span className="text-[10px] font-bold" style={{ color: reached ? "#3c7a4e" : "var(--ink-muted)" }}>
                         {current ? "رتبتك الحالية" : reached ? "تم بلوغها ✓" : "قادمة"}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] leading-5" style={{ color: "var(--ink-muted)" }}>
-                      {RANK_STAGE_PERKS[r.key] ?? r.hint}
-                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {perks.map((perk) => (
+                        <span
+                          key={perk}
+                          className="rounded-lg border px-2 py-0.5 text-[10.5px] leading-4"
+                          style={{
+                            background: "var(--surface)",
+                            borderColor: "var(--border)",
+                            color: "var(--ink-muted)",
+                          }}
+                        >
+                          {perk}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 );
               })}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-[11px] leading-5" style={{ borderColor: "var(--border)", background: "var(--bg-soft)", color: "var(--ink-muted)" }}>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[11px] leading-5" style={{ borderColor: "var(--border)", background: "var(--bg-soft)", color: "var(--ink-muted)" }}>
               <span>
                 <strong style={{ color: "var(--ink)" }}>إطارات تقديرية إضافية بعد الرتب:</strong>{" "}
                 «حبر أصالتك» عند ٥٠٠+ نقطة {hasHibrAsala ? "(مفتوح لك ✓)" : ""}، و«ختم ثقتك» لحاملي التوثيق أو VIP أو ٧٠٠+ نقطة {hasRoyalSeal ? "(مفتوح لك ✓)" : ""}.
               </span>
               <Link
-                href="/profile?tab=settings"
+                href="/profile?tab=settings#frames"
                 prefetch={true}
                 className="shrink-0 font-bold underline underline-offset-2"
                 style={{ color: "var(--accent-strong)" }}
@@ -570,7 +600,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           />
         </section>
 
-        <section data-tour="settings-frames" className="mx-auto mt-5 max-w-3xl px-4 sm:px-6">
+        <section id="frames" data-tour="settings-frames" className="mx-auto mt-5 max-w-3xl scroll-mt-24 px-4 sm:px-6">
           <AvatarFramePickerCard
             avatarUrl={user.customImage || user.image || null}
             fallbackLetter={displayName(user).charAt(0)}
@@ -584,9 +614,19 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <section data-tour="settings-notifications" className="mx-auto mt-5 max-w-3xl px-4 sm:px-6">
           <NotificationPreferencesCard
             initial={(() => {
-              const p = user.notificationPrefs as { pushNewArticles?: boolean; impactAndReplies?: boolean } | null;
+              const p = user.notificationPrefs as {
+                pushNewArticles?: boolean;
+                impactAndReplies?: boolean;
+                weeklyDigest?: boolean;
+                readingReminders?: boolean;
+              } | null;
               return p
-                ? { pushNewArticles: p.pushNewArticles !== false, impactAndReplies: p.impactAndReplies !== false }
+                ? {
+                    pushNewArticles: p.pushNewArticles !== false,
+                    impactAndReplies: p.impactAndReplies !== false,
+                    weeklyDigest: p.weeklyDigest !== false,
+                    readingReminders: p.readingReminders !== false,
+                  }
                 : null;
             })()}
           />
@@ -622,7 +662,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                   <div className="min-w-0">
                     <p className="text-sm font-semibold" style={{ color: "var(--ink)" }}>
                       {IMPACT_ACTION_LABEL[l.actionType] ?? l.actionType}
-                      {l.reason ? ` — ${l.reason}` : ""}
+                      {l.reason ? ` · ${l.reason}` : ""}
                     </p>
                     <p className="text-[11px]" style={{ color: "var(--ink-muted)" }}>
                       {l.article?.slug ? (
@@ -632,7 +672,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                       ) : (
                         formatArabicDate(l.createdAt)
                       )}
-                      {l.article?.slug ? ` — ${formatArabicDate(l.createdAt)}` : ""}
+                      {l.article?.slug ? ` · ${formatArabicDate(l.createdAt)}` : ""}
                     </p>
                   </div>
                   <span
@@ -683,16 +723,17 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 const badge = STATUS_LABEL[c.status] ?? STATUS_LABEL.PENDING;
                 const isReply = Boolean(c.parentId);
                 const parentAuthor = c.parent?.user ? displayName(c.parent.user) : "قارئ";
+                const commentHref = c.article?.slug ? `/article/${c.article.slug}#comment-${c.id}` : null;
                 return (
                   <li
                     key={c.id}
-                    className="rounded-2xl border p-5 shadow-soft"
+                    className="rounded-2xl border p-5 shadow-soft transition-colors hover:border-(--accent)"
                     style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      {c.article?.slug ? (
+                      {commentHref && c.article ? (
                         <Link
-                          href={`/article/${c.article.slug}`}
+                          href={commentHref}
                           prefetch={true}
                           className="text-xs font-bold hover:underline"
                           style={{ color: "var(--accent-strong)" }}
@@ -733,9 +774,25 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                     <p className="mt-3 text-sm leading-7" style={{ color: "var(--ink)" }}>
                       {c.content}
                     </p>
-                    <p className="mt-2 text-[10px]" style={{ color: "var(--ink-muted)" }}>
-                      {formatArabicDate(c.createdAt)}
-                    </p>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[10px]" style={{ color: "var(--ink-muted)" }}>
+                        {formatArabicDate(c.createdAt)}
+                      </p>
+                      {commentHref && (
+                        <Link
+                          href={commentHref}
+                          prefetch={true}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold hover:underline"
+                          style={{ color: "var(--accent-strong)" }}
+                        >
+                          <span>{isReply ? "الانتقال إلى الرد" : "الانتقال إلى التعليق"}</span>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                            <path d="M19 12H5" />
+                            <path d="m11 6-6 6 6 6" />
+                          </svg>
+                        </Link>
+                      )}
+                    </div>
                   </li>
                 );
               })}
@@ -788,12 +845,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 آخر عمليات الدخول
               </h2>
               <p className="mt-1 text-xs leading-6" style={{ color: "var(--ink-muted)" }}>
-                سجل آخر 5 دخولات مسجلة لحسابك للاطمئنان ومراجعة أي نشاط غير مألوف.
+                سجل آخر ٥ دخولات مسجلة لحسابك للاطمئنان ومراجعة أي نشاط غير مألوف.
               </p>
               <ul className="mt-4 space-y-2.5">
                 {loginLogs.map((l) => {
-                  const dev = DEVICE_TYPE_LABEL[l.deviceType ?? ""] ?? "جهاز";
-                  const agent = [l.browser, l.os].filter(Boolean).join(" على ");
+                  const title = formatLoginDeviceTitle(l);
                   const loc = [l.city, l.country].filter(Boolean).join("، ");
                   return (
                     <li
@@ -803,10 +859,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-bold" style={{ color: "var(--ink)" }}>
-                          {dev}{agent ? ` — ${agent}` : ""}
+                          {title}
                         </p>
                         <p className="mt-0.5 text-[11px]" style={{ color: "var(--ink-muted)" }}>
-                          {formatArabicDate(l.createdAt)}{loc ? ` — ${loc}` : ""}
+                          {formatArabicDate(l.createdAt)}
+                          {loc ? ` · موقع الشبكة التقريبي: ${loc}` : ""}
                         </p>
                       </div>
                       {l.isNewDevice && (

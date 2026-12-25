@@ -112,7 +112,7 @@ export default async function HomePage() {
         </section>
 
         <section id="latest-articles" className="mx-auto max-w-5xl scroll-mt-24 px-4 pb-16 sm:px-6">
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-6 flex flex-col items-start gap-2.5 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="font-ui text-2xl font-bold" style={{ color: "var(--ink)" }}>
               أحدث ما له لازمة
             </h2>
