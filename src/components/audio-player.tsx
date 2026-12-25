@@ -1002,7 +1002,7 @@ export function AudioPlayer({
 
       {miniVisible &&
         createPortal(
-          <div dir="ltr" className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-40">
+          <div dir="ltr" className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-32">
             <div style={{ paddingBottom: isMobile ? `${mobileToolbarHeight}px` : undefined }} className="flex justify-start sm:pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pl-[calc(1.5rem+env(safe-area-inset-left))] lg:pl-[max(1.5rem,calc(50%-30.5rem))]">
               <div
                 className={`pointer-events-auto flex w-full items-center gap-1 border-t border-(--border) px-2 py-1 backdrop-blur-lg transition-all duration-300 max-sm:shadow-none sm:w-auto sm:gap-2.5 sm:rounded-full sm:border sm:border-(--border) sm:px-0 sm:py-2 sm:pl-2 sm:pr-3.5 sm:shadow-soft`}
