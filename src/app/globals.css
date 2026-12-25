@@ -262,7 +262,7 @@ mark[data-search-hit="active"] {
   }
 }
 
-/* حركات إطارات الصورة الشخصية الفخمة — هادئة وناعمة */
+/* حركات إطارات الصورة الشخصية المجسّمة (3D) — فخمة وناعمة */
 .kalam-frame-spin-slow {
   animation: kalam-frame-spin 24s linear infinite;
 }
@@ -274,6 +274,16 @@ mark[data-search-hit="active"] {
 }
 .kalam-frame-pulse {
   animation: kalam-frame-pulse 3.6s ease-in-out infinite;
+}
+.kalam-frame-3d-gentle {
+  transform: translate(-50%, -50%);
+  animation: kalam-frame-3d-gentle 5.2s ease-in-out infinite;
+  will-change: transform, filter;
+}
+.kalam-frame-3d-luxury {
+  transform: translate(-50%, -50%);
+  animation: kalam-frame-3d-luxury 4.2s ease-in-out infinite;
+  will-change: transform, filter;
 }
 @keyframes kalam-frame-spin {
   from {
@@ -290,6 +300,28 @@ mark[data-search-hit="active"] {
   }
   50% {
     opacity: 1;
+  }
+}
+@keyframes kalam-frame-3d-gentle {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    filter: drop-shadow(0 2px 5px var(--frame-aura, rgba(180, 164, 142, 0.35))) brightness(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.015);
+    filter: drop-shadow(0 3px 9px var(--frame-aura, rgba(180, 164, 142, 0.5))) brightness(1.06);
+  }
+}
+@keyframes kalam-frame-3d-luxury {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    filter: drop-shadow(0 2px 7px var(--frame-aura, rgba(212, 155, 53, 0.45))) brightness(1) saturate(1.02);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.025);
+    filter: drop-shadow(0 4px 14px var(--frame-aura, rgba(212, 155, 53, 0.78))) brightness(1.1) saturate(1.1);
   }
 }
 

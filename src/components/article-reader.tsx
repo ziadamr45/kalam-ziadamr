@@ -121,6 +121,8 @@ export function ArticleReader({
     let prefOn = false;
     try {
       prefOn = tashkeelAllowed && window.localStorage.getItem("kalam_tashkeel") === "on";
+      if (prefOn) document.documentElement.setAttribute("data-tashkeel-pref", "on");
+      else document.documentElement.removeAttribute("data-tashkeel-pref");
     } catch {}
     setTashkeel(prefOn);
     setTashkeelGateLifted(true);

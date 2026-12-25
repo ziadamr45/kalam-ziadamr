@@ -61,8 +61,10 @@ export function ReadingPreferencesCard() {
   const pickTashkeel = (on: boolean) => {
     setTashkeelState(on);
     try {
-      /* نفس مفتاح التشكيل في صفحة المقال — الافتراضي الجديد يطبق من المقال القادم */
+      /* مزامنة التخزين المحلي وسمة html معًا كي يتطابق زر التشكيل في المقال فورًا بلا تعليق */
       window.localStorage.setItem("kalam_tashkeel", on ? "on" : "off");
+      if (on) document.documentElement.setAttribute("data-tashkeel-pref", "on");
+      else document.documentElement.removeAttribute("data-tashkeel-pref");
     } catch {}
   };
 
