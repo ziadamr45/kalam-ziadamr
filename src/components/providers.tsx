@@ -1,5 +1,6 @@
 "use client";
 
+import type { Session } from "next-auth";
 import { SessionProvider, signOut } from "next-auth/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { OnboardingExperience } from "@/components/onboarding-experience";
@@ -87,6 +88,7 @@ function ServiceWorkerRegistrar() {
 /* ===================== حارس إبطال الجلسة عن بُعد ===================== */
 
 const WAS_LOGGED_IN_KEY = "kalam_was_logged_in";
+const AVATAR_CACHE_KEY = "kalam_avatar_cache";
 const SESSION_ENDED_KEY = "kalam_session_ended";
 
 /** إشارة إنهاء الجلسة — تُقرأ مرة واحدة ثم تُمسح */
@@ -105,6 +107,7 @@ function SessionRevocationWatcher() {
 
   useEffect(() => {
     let cancelled = false;
+    let resumeTimer: ReturnType<typeof setTimeout> | null = null;
 
     /** البروتوكول الكامل — يُنفَّذ مرة واحدة للحياة في الصفحة */
     const terminateSession = async (showNotice: boolean): Promise<void> => {
@@ -119,6 +122,7 @@ function SessionRevocationWatcher() {
       try {
         /* ٣: لا آثار محلية للحساب + ختم التنبيه فقط عند الإبطال الفعلي */
         window.localStorage.removeItem(WAS_LOGGED_IN_KEY);
+        window.localStorage.removeItem(AVATAR_CACHE_KEY);
         if (showNotice) {
           window.sessionStorage.setItem(SESSION_ENDED_KEY, "1");
         }
@@ -129,6 +133,7 @@ function SessionRevocationWatcher() {
 
     const check = async (): Promise<void> => {
       if (terminating.current) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
       try {
         const res = await fetch("/api/auth/session", { cache: "no-store" });
         if (!res.ok) return; // خطأ شبكة/خادم مؤقت — لا يُعتبر إبطالًا
@@ -160,11 +165,24 @@ function SessionRevocationWatcher() {
       }
     };
 
+    /* عند عودة PWA من الخلفية: تأخير قصير لالتقاط الشبكة قبل الفحص
+       بدل وميض الخروج الوهمي الذي سببه refetchOnWindowFocus الفوري */
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      if (resumeTimer) clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => {
+        void check();
+      }, 1500);
+    };
+
     void check();
     const timer = setInterval(check, 30_000);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelled = true;
+      if (resumeTimer) clearTimeout(resumeTimer);
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
   return null;
@@ -210,7 +228,7 @@ function SessionEndedToast() {
             تم إنهاء جلستك على هذا الجهاز
           </p>
           <p className="font-body mt-1 text-xs leading-6" style={{ color: "var(--ink-muted)", textAlign: "right" }}>
-            يمكنك تسجيل الدخول مرة أخرى في أي وقت — قراءاتك محفوظة بأمان.
+            يمكنك تسجيل الدخول مرة أخرى في أي وقت، قراءاتك محفوظة بأمان.
           </p>
         </div>
         <button
@@ -229,9 +247,19 @@ function SessionEndedToast() {
   );
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({
+  children,
+  session,
+}: {
+  children: React.ReactNode;
+  session?: Session | null;
+}) {
   return (
-    <SessionProvider>
+    <SessionProvider
+      session={session}
+      refetchOnWindowFocus={false}
+      refetchWhenOffline={false}
+    >
       <ThemeProvider>
         {/* نظام النوافذ والتنبيهات الموحد — لا نوافذ متصفح تقليدية إطلاقًا */}
         <DialogProvider>
