@@ -9,6 +9,7 @@ import {
 import "./globals.css";
 import "./print.css";
 import { Providers } from "@/components/providers";
+import { auth } from "@/lib/auth";
 
 const amiri = Amiri({
   subsets: ["arabic", "latin"],
@@ -125,7 +126,10 @@ const chunkLoadGuardScript = `(function(){function r(){var n=Date.now();try{var 
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const { name, desc } = await getMeta();
+  const [{ name, desc }, initialSession] = await Promise.all([
+    getMeta(),
+    auth().catch(() => null),
+  ]);
   const websiteJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -168,7 +172,7 @@ export default async function RootLayout({
           height={3}
           showSpinner={false}
         />
-        <Providers>
+        <Providers session={initialSession}>
           {children}
         </Providers>
       </body>
