@@ -91,9 +91,7 @@ export function AudioPlayer({
   const [duration, setDuration] = useState(durationSec ?? 0);
   const [rate, setRate] = useState(1);
   const [follow, setFollow] = useState(true);
-  /* إيقاف مؤقت للمتابعة بسبب تحريك القارئ للصفحة بيده — لا يُحفظ، ولا يوقف الصوت أو التظليل */
   const [followPaused, setFollowPaused] = useState(false);
-  /* اتجاه الكلام المسموع بالنسبة للشاشة أثناء التوقف المؤقت — يقود سهم الرجوع ونصه */
   const [followTarget, setFollowTarget] = useState<FollowTarget>("down");
   const followActiveRef = useRef(true);
   const followRef = useRef(true);
@@ -112,8 +110,6 @@ export function AudioPlayer({
   const pendingSeekRef = useRef<number | null>(null);
   const allowScrollOnSeekRef = useRef(false);
 
-  /* الكبسولة المصغرة لا تظهر إلا بعد خروج المشغل الأساسي من الشاشة —
-     فلا يوجد زران إيقاف وشريطا تقدم للصوت نفسه في وقت واحد */
   const miniVisible = sessionActive && !inlineInView;
 
   useEffect(() => {
@@ -146,8 +142,6 @@ export function AudioPlayer({
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  /* Dock against the toolbar's real height, including safe-area/font changes.
-     Reserve the mini player's own measured height so the last line stays reachable. */
   useEffect(() => {
     if (!(miniVisible && isMobile)) return;
     const toolbar = document.getElementById("reading-toolbar");
@@ -325,8 +319,6 @@ export function AudioPlayer({
     activeWordIndexRef.current = activeWordIndex;
   }, [activeWordIndex]);
 
-  /* Read the media clock every visible frame, without rendering React at 60Hz.
-     timeupdate still owns progress, persistence and the background fallback. */
   useEffect(() => {
     const audio = audioRef.current;
     if (!playing || !effWords || !audio) return;
@@ -516,10 +508,6 @@ export function AudioPlayer({
     } catch {}
   }, [rate]);
 
-  /* زر واحد مشترك (المشغل الكبير والمصغّر): تشغيل ← إيقاف ← تشغيل،
-     وعند التوقف المؤقت بسبب تحريك الصفحة يعيد القارئ لمكان القراءة — أو يستأنف
-     التتبع في مكانه إذا كان الكلام المسموع ظاهرًا بالفعل على الشاشة. */
-  /* تتبّع اتجاه الكلام المسموع أثناء التشغيل ليقود سهم «ارجع للقراءة» */
   useEffect(() => {
     if (!playing) return;
     const update = () => {
@@ -537,8 +525,6 @@ export function AudioPlayer({
     };
   }, [playing]);
 
-  /* «الكلمة مختفية فعلًا» خارج مساحة القراءة بعد استبعاد الشريطين الثابتين —
-     وحدها من تُظهر زر «ارجع للقراءة»؛ الاقتراب من الحافة لا يُظهر شيئًا */
   const [wordAway, setWordAway] = useState(false);
   useEffect(() => {
     if (!playing) {
@@ -565,7 +551,6 @@ export function AudioPlayer({
     };
   }, [playing, isMobile, mobileToolbarHeight]);
 
-  /* مفتاح «التتبع التلقائي» في المشغل الكبير — التفضيل الوحيد المحفوظ */
   const toggleFollowPref = useCallback(() => {
     const next = !follow;
     setFollow(next);
@@ -576,8 +561,6 @@ export function AudioPlayer({
     } catch {}
   }, [follow]);
 
-  /* «ارجع للقراءة»: يعيد الكلمة لسطر قراءة مريح — ويستأنف التتبع إن كان مفتوحًا،
-     أو يكتفي بالرجوع مرة واحدة إن كان مقفولًا من المفتاح دون قلب التفضيل */
   const returnToWord = useCallback(() => {
     const active = (document.querySelector<HTMLElement>("#article-body .audio-word-active") ?? document.querySelector<HTMLElement>("#article-body .audio-active"));
     if (active) {
@@ -599,10 +582,6 @@ export function AudioPlayer({
     followRef.current = follow;
   }, [follow, followPaused]);
 
-  /* تحريك القارئ للصفحة بيده (عجلة/لمس/لوحة مفاتيح/سحب شريط التمرير) أثناء التشغيل
-     يفكّ التتبع فورًا وبصمت — لا يشدّ القارئ رجوعًا. إن توقف التمرير ~٥ ثوانٍ
-     والكلمة ما زالت داخل نطاق الراحة، يستأنف التتبع دون تحريك الصفحة إطلاقًا.
-     التمرير البرمجي لا يُحتسب. */
   useEffect(() => {
     if (!playing) return;
     const disengage = () => {
@@ -712,11 +691,9 @@ export function AudioPlayer({
         audio.src = await resolveSrc();
       }
       if (!scrollAfterSeek) {
-        /* المشغل الأساسي: لا يقفز المقال للأسفل ولا يلون الكلمات أثناء اللمس/السحب */
         allowScrollOnSeekRef.current = false;
         silenceHighlightUntilRef.current = Date.now() + 250;
       } else {
-        /* المشغل العائم المصغر: يمكنه الانتقال لموضع الصوت الجديد عند الإفلات دون تلوين مسار السحب */
         allowScrollOnSeekRef.current = true;
         setFollowPaused(false);
       }
@@ -794,21 +771,14 @@ export function AudioPlayer({
     const handler = (e: Event) => {
       const target = (e.target as HTMLElement | null)?.closest?.("[data-wi]") as HTMLElement | null;
       if (!target) return;
-      /* Resolve the body at click time: attaching to the element captured at
-         effect time silently dies if the body subtree is ever remounted. */
       const body = document.getElementById("article-body");
       if (!body || !body.contains(target)) return;
       const domIdx = Number(target.dataset.wi);
       const mapped = jumpMap ? (jumpMap[domIdx] ?? -1) : domIdx;
-      /* Unmapped display words (-1) fall back to the raw index: the plain and
-         tashkeel views tokenize identically, so the raw index is the same word
-         or its immediate neighbor, and the click never dies. */
       const audioIdx = mapped >= 0 ? mapped : domIdx;
       const word = audioIdx >= 0 && audioIdx < effWords.length ? effWords[audioIdx] : undefined;
       const audio = audioRef.current;
       if (!word || !audio) return;
-      /* A deliberate word pick supersedes a pending resume restore; otherwise a
-         click before loadedmetadata is stomped back to the saved position. */
       clearedResumeRef.current = true;
       if (!audio.src) {
         resolveSrc().then((u) => {
@@ -944,7 +914,6 @@ export function AudioPlayer({
           </button>
         )}
 
-        {/* شريط التقدم RTL — يدعم السحب والنقر بالإصبع والماوس دون تشتيت المقال أثناء السحب */}
         <div className="order-first w-full flex-auto sm:order-none sm:w-auto sm:flex-1">
           <div
             onPointerDown={(e) => {
@@ -1020,17 +989,17 @@ export function AudioPlayer({
       {miniVisible &&
         createPortal(
           <div dir="ltr" className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-40">
-            {/* الهاتف: شريط كامل العرض رفيع فوق شريط أدوات القراءة مباشرة —
-                الشاشات الكبيرة: كبسولة عائمة مدمجة كما كانت */}
             <div style={{ paddingBottom: isMobile ? `${mobileToolbarHeight}px` : undefined }} className="flex justify-start sm:pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pl-[calc(1.5rem+env(safe-area-inset-left))] lg:pl-[max(1.5rem,calc(50%-30.5rem))]">
               <div
-                className={`pointer-events-auto flex w-full items-center gap-1 border-t border-(--border) px-2 py-1 backdrop-blur-md transition-all duration-300 max-sm:shadow-none sm:w-auto sm:gap-2.5 sm:rounded-full sm:border sm:border-(--border) sm:px-0 sm:py-2 sm:pl-2 sm:pr-3.5 sm:shadow-soft`}
+                className={`pointer-events-auto flex w-full items-center gap-1 border-t border-(--border) px-2 py-1 backdrop-blur-lg transition-all duration-300 max-sm:shadow-none sm:w-auto sm:gap-2.5 sm:rounded-full sm:border sm:border-(--border) sm:px-0 sm:py-2 sm:pl-2 sm:pr-3.5 sm:shadow-soft`}
                 style={{
-                  /* ألوان الموقع نفسها: كريمي فاتح في الوضع الساطع، غامق في الوضع الداكن — والتفاصيل ذهبية.
-                     عند الإيقاف خلفية شبه مصمتة حتى لا يتشوش النص خلف الأزرار على الشاشات اللمسية */
-                  background: playing
-                    ? "color-mix(in srgb, var(--bg) 90%, transparent)"
-                    : "color-mix(in srgb, var(--bg) 97%, transparent)",
+                  background: isMobile
+                    ? playing
+                      ? "color-mix(in srgb, var(--bg) 88%, transparent)"
+                      : "color-mix(in srgb, var(--bg) 95%, transparent)"
+                    : playing
+                      ? "color-mix(in srgb, var(--bg) 80%, transparent)"
+                      : "color-mix(in srgb, var(--bg) 90%, transparent)",
                   color: "var(--ink)",
                 }}
                 ref={miniPlayerRef}
@@ -1111,7 +1080,6 @@ export function AudioPlayer({
                   </div>
                 </div>
 
-                {/* لا زر تتبع في الحالة الطبيعية — يظهر «ارجع للقراءة» فقط عندما تختفي الكلمة فعلًا */}
                 {wordAway && (followPaused || !follow) && (
                   <button
                     onClick={returnToWord}
