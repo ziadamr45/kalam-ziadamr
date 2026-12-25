@@ -1026,21 +1026,40 @@ export function AudioPlayer({
       {miniVisible &&
         createPortal(
           <div dir="ltr" className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-32">
-            <div style={{ paddingBottom: isMobile ? `${mobileToolbarHeight}px` : undefined }} className="flex justify-start sm:pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pl-[calc(1.5rem+env(safe-area-inset-left))] lg:pl-[max(1.5rem,calc(50%-30.5rem))]">
+            <div style={{ paddingBottom: isMobile ? `${mobileToolbarHeight}px` : undefined }} className="flex flex-col items-center sm:items-start sm:pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pl-[calc(1.5rem+env(safe-area-inset-left))] lg:pl-[max(1.5rem,calc(50%-30.5rem))]">
+              {wordAway && (followPaused || !follow) && (
+                <button
+                  type="button"
+                  onClick={returnToWord}
+                  dir="rtl"
+                  aria-label={followReturnAriaLabel(followTarget)}
+                  title={followReturnAriaLabel(followTarget)}
+                  className="pointer-events-auto mb-2 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold shadow-soft backdrop-blur-md transition-all hover:scale-[1.03] active:scale-95 animate-fade-in"
+                  style={{
+                    background: "color-mix(in srgb, var(--surface) 92%, transparent)",
+                    borderColor: "color-mix(in srgb, var(--accent) 45%, var(--border))",
+                    color: "var(--accent-strong)",
+                  }}
+                >
+                  <FollowIcon paused target={followTarget} size={15} />
+                  <span className="whitespace-nowrap">{followReturnLabel(followTarget)}</span>
+                </button>
+              )}
+
               <div
-                className={`pointer-events-auto flex w-full items-center gap-1 border-t border-(--border) px-2 py-1 transition-all duration-300 hover:opacity-100 focus-within:opacity-100 active:opacity-100 max-sm:shadow-none sm:w-auto sm:gap-2.5 sm:rounded-full sm:border sm:border-(--border) sm:px-0 sm:py-2 sm:pl-2 sm:pr-3.5 sm:shadow-soft ${
+                className={`pointer-events-auto flex w-full items-center gap-1.5 border-t border-(--border) px-2.5 py-1.5 transition-all duration-300 active:opacity-100 [@media(hover:hover)]:hover:opacity-100 max-sm:shadow-none sm:w-auto sm:gap-2.5 sm:rounded-full sm:border sm:border-(--border) sm:px-0 sm:py-2 sm:pl-2 sm:pr-3.5 sm:shadow-soft ${
                   playing
                     ? "opacity-100 backdrop-blur-lg"
                     : scrollingWhilePaused
-                      ? "opacity-30 backdrop-blur-xs"
-                      : "opacity-50 backdrop-blur-sm"
+                      ? "opacity-25 backdrop-blur-xs"
+                      : "opacity-45 backdrop-blur-sm"
                 }`}
                 style={{
                   background: playing
                     ? isMobile
                       ? "color-mix(in srgb, var(--bg) 88%, transparent)"
                       : "color-mix(in srgb, var(--bg) 82%, transparent)"
-                    : "color-mix(in srgb, var(--bg) 62%, transparent)",
+                    : "color-mix(in srgb, var(--bg) 55%, transparent)",
                   color: "var(--ink)",
                 }}
                 ref={miniPlayerRef}
@@ -1048,7 +1067,11 @@ export function AudioPlayer({
                 aria-label="التحكم العائم في الصوت"
               >
                 <button
-                  onClick={toggle}
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    void toggle();
+                  }}
                   aria-label={playing ? "إيقاف الصوت مؤقتًا" : "متابعة التشغيل"}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white transition-transform hover:scale-105 active:scale-95 sm:h-12 sm:w-12"
                 >
@@ -1060,6 +1083,7 @@ export function AudioPlayer({
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => skip(-15)}
                   aria-label="إرجاع ١٥ ثانية إلى الخلف"
                   title="إرجاع ١٥ ثانية"
@@ -1069,6 +1093,7 @@ export function AudioPlayer({
                   <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" /><text x="12" y="15.3" textAnchor="middle" fontSize="7.4" fontWeight="800" fill="currentColor">١٥</text></svg>
                 </button>
                 <button
+                  type="button"
                   onClick={() => skip(15)}
                   aria-label="تقديم ١٥ ثانية إلى الأمام"
                   title="تقديم ١٥ ثانية"
@@ -1079,10 +1104,10 @@ export function AudioPlayer({
                 </button>
 
                 <div className="flex min-w-0 flex-1 select-none flex-col items-start gap-1 sm:flex-none">
-                  <span className="font-ui flex items-center gap-1.5 text-xs font-bold tabular-nums leading-none">
+                  <span className="font-ui flex items-center gap-1.5 whitespace-nowrap text-xs font-bold tabular-nums leading-none">
                     <span
                       aria-hidden
-                      className={`h-1.5 w-1.5 rounded-full bg-amber-400 ${playing ? "animate-pulse" : "opacity-30"}`}
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400 ${playing ? "animate-pulse" : "opacity-30"}`}
                     />
                     {fmtTime(current)} / {fmtTime(duration)}
                   </span>
@@ -1107,7 +1132,7 @@ export function AudioPlayer({
                     aria-label="شريط تقدم الصوت المصغر"
                     aria-valuenow={Math.round(current)}
                     aria-valuemax={Math.round(duration)}
-                    className="flex h-4 w-full cursor-pointer touch-none select-none items-center sm:w-24"
+                    className="flex h-4 w-full cursor-pointer touch-none select-none items-center sm:w-28"
                   >
                     <span className="relative block h-1.5 w-full overflow-hidden rounded-full" style={{ background: "var(--border)" }}>
                       <span
@@ -1121,20 +1146,8 @@ export function AudioPlayer({
                   </div>
                 </div>
 
-                {wordAway && (followPaused || !follow) && (
-                  <button
-                    onClick={returnToWord}
-                    aria-label={followReturnAriaLabel(followTarget)}
-                    title={followReturnAriaLabel(followTarget)}
-                    className="no-touch-grow flex h-8 shrink-0 items-center justify-center gap-1 rounded-full bg-amber-500/20 px-1.5 text-[11px] font-bold transition-colors hover:bg-(--accent-soft)"
-                    style={{ color: "var(--accent-strong)" }}
-                  >
-                    <FollowIcon paused target={followTarget} size={17} />
-                    <span>{followReturnLabel(followTarget)}</span>
-                  </button>
-                )}
-
                 <button
+                  type="button"
                   onClick={cycleRate}
                   aria-label="سرعة التشغيل"
                   title="سرعة التشغيل"
@@ -1145,6 +1158,7 @@ export function AudioPlayer({
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => {
                     audioRef.current?.pause();
                     setSessionActive(false);
