@@ -53,6 +53,7 @@ export default function AboutPage() {
       time: publishTimeLabel,
       zone: "بتوقيت القاهرة",
       accent: "#5b6b8c",
+      icon: "⚖️",
     },
     {
       day: "الخميس",
@@ -63,6 +64,7 @@ export default function AboutPage() {
       time: publishTimeLabel,
       zone: "بتوقيت القاهرة",
       accent: "#3d7a6a",
+      icon: "💡",
     },
   ];
 
@@ -154,10 +156,12 @@ export default function AboutPage() {
               >
                 <div className="flex items-start gap-3.5">
                   <span
-                    className="mt-2.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: slot.accent }}
+                    className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg"
+                    style={{ backgroundColor: `${slot.accent}18`, color: slot.accent }}
                     aria-hidden="true"
-                  />
+                  >
+                    {slot.icon}
+                  </span>
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-ui text-lg font-bold" style={{ color: "var(--ink)" }}>
@@ -177,7 +181,7 @@ export default function AboutPage() {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-baseline gap-2 pr-6 text-xs sm:flex-col sm:items-end sm:gap-1 sm:pr-0 sm:text-left">
+                <div className="flex shrink-0 items-baseline gap-2 pr-[54px] text-xs sm:flex-col sm:items-end sm:gap-1 sm:pr-0 sm:text-left">
                   <span className="font-ui text-sm font-bold" style={{ color: "var(--ink)" }}>
                     {slot.day}
                     <span className="mx-1.5 font-normal" style={{ color: "var(--ink-muted)" }}>
