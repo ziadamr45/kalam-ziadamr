@@ -131,7 +131,8 @@ export function CommentsSection({
   const voteSeqRef = useRef<Record<string, number>>({});
   const [voteNotice, setVoteNotice] = useState<string | null>(null);
 
-  const loggedIn = (isLoggedIn ?? true) && Boolean(session?.user);
+  const hasSessionUser = Boolean(session?.user);
+  const loggedIn = (isLoggedIn ?? true) && hasSessionUser;
   const myId = session?.user?.id ?? null;
 
   const autoGrow = (el: HTMLTextAreaElement | null) => {
@@ -1191,7 +1192,7 @@ export function CommentsSection({
         </div>
       )}
 
-      {authLoading && !session?.user ? (
+      {authLoading && !hasSessionUser ? (
         <div
           className="mb-6 h-24 animate-pulse rounded-2xl border"
           style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
