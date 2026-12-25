@@ -487,6 +487,22 @@ export async function getMyVote(
   }
 }
 
+/** روابط المقالات المنشورة لخريطة الموقع — القصير إن وُجد كود، بلا تحميل المتن */
+export async function getPublishedArticleLinks(): Promise<
+  { slug: string; shortCode: string | null; updatedAt: Date }[]
+> {
+  try {
+    return await withDbRetry(() =>
+      prisma.article.findMany({
+        where: getPublishedWhere(),
+        select: { slug: true, shortCode: true, updatedAt: true },
+      }),
+    );
+  } catch {
+    return [];
+  }
+}
+
 export async function getSectionSlugs(): Promise<string[]> {
   try {
     const sections = await withDbRetry(() =>
