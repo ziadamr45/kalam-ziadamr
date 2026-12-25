@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { requestAuth, onAuthIntent } from "@/components/auth-gate";
 import { FirstVisitHint } from "@/components/first-visit-hint";
@@ -553,7 +553,7 @@ export function DiscussCompanion({
   const openRef = useRef(false);
   const messagesRef = useRef<ChatMessage[]>([]);
   const syncSeqRef = useRef(0);
-  const shouldScrollRef = useRef(false);
+  const shouldScrollRef = useRef<false | "instant" | "smooth">(false);
   const abortRef = useRef<AbortController | null>(null);
   const editingRef = useRef<number | null>(null);
   const swipeStartRef = useRef<{ idx: number; x: number; y: number; locked: "h" | "v" | null } | null>(null);
@@ -727,6 +727,9 @@ export function DiscussCompanion({
         const hasServerHistory = typeof data.used === "number" && data.used > 0;
         if (status === "authenticated" && (serverMsgs.length > 0 || hasServerHistory)) {
           if (!sameChatLists(messagesRef.current, serverMsgs)) {
+            if (openRef.current && messagesRef.current.length === 0) {
+              shouldScrollRef.current = "instant";
+            }
             setMessages(serverMsgs);
             messagesRef.current = serverMsgs;
           }
@@ -737,6 +740,9 @@ export function DiscussCompanion({
         const merged = mergeChatLists(serverMsgs, mergeChatLists(messagesRef.current, localMsgs));
         if (merged.length > 0) {
           if (!sameChatLists(messagesRef.current, merged)) {
+            if (openRef.current && messagesRef.current.length === 0) {
+              shouldScrollRef.current = "instant";
+            }
             setMessages(merged);
             messagesRef.current = merged;
           }
@@ -770,7 +776,7 @@ export function DiscussCompanion({
       return;
     }
     const local = restoreSession();
-    shouldScrollRef.current = true;
+    shouldScrollRef.current = "instant";
     setOpen(true);
     openRef.current = true;
     void fetchQuota(local);
@@ -818,8 +824,21 @@ export function DiscussCompanion({
       .catch(() => {});
   }, []);
 
+  /* الفتح الفوري على آخر رسالة دون انزلاق مرئي من أعلى المحادثة */
+  useLayoutEffect(() => {
+    if (!open || !listRef.current || shouldScrollRef.current !== "instant") return;
+    shouldScrollRef.current = false;
+    const listEl = listRef.current;
+    listEl.scrollTop = listEl.scrollHeight;
+    const raf = requestAnimationFrame(() => {
+      if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [messages, open]);
+
+  /* التمرير السلس للرسائل والردود الجديدة فقط داخل المحادثة المفتوحة */
   useEffect(() => {
-    if (!open || !listRef.current || !shouldScrollRef.current) return;
+    if (!open || !listRef.current || shouldScrollRef.current !== "smooth") return;
     shouldScrollRef.current = false;
     const last = messages[messages.length - 1];
     requestAnimationFrame(() => {
@@ -955,7 +974,7 @@ export function DiscussCompanion({
     setConfirmRetryIdx(null);
 
     const nextMessages: ChatMessage[] = [...baseMessages, { role: "user", text }];
-    shouldScrollRef.current = true;
+    shouldScrollRef.current = "smooth";
     setMessages(nextMessages);
     messagesRef.current = nextMessages;
     setSending(true);
@@ -1011,7 +1030,7 @@ export function DiscussCompanion({
           ? data.messages.slice(-40)
           : [...nextMessages, { role: "model", text: data.reply }];
       const rem = typeof data.remaining === "number" ? data.remaining : null;
-      shouldScrollRef.current = true;
+      shouldScrollRef.current = "smooth";
       setMessages(finalMessages);
       messagesRef.current = finalMessages;
       if (data.unlimited === true || (rem !== null && rem > 1_000_000)) setUnlimited(true);
@@ -1053,7 +1072,7 @@ export function DiscussCompanion({
       if (replyTarget) setReplyTo(replyTarget);
     } finally {
       abortRef.current = null;
-      shouldScrollRef.current = true;
+      shouldScrollRef.current = "smooth";
       setSending(false);
     }
   };

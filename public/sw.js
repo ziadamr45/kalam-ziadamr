@@ -4,8 +4,8 @@
    الأصول الثابتة كاش أولًا. القراءة دون اتصال عبر IndexedDB.
    ============================================================ */
 
-/* رفع الإصدار: دعم أيقونة الإشعارات الفورية المتوافقة مع ثيم الموقع + تمرير تركيز التعليقات */
-const CACHE_VERSION = "kalam-v13";
+/* رفع الإصدار: منع إرجاع undefined من respondWith وتفادي خطأ TypeError: network error */
+const CACHE_VERSION = "kalam-v14";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PREFS_CACHE = "kalam-prefs";
@@ -78,7 +78,12 @@ self.addEventListener("fetch", (event) => {
             (cached) =>
               cached ||
               caches.match("/offline").then(
-                (offlinePage) => offlinePage || new Response("دون اتصال", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }),
+                (offlinePage) =>
+                  offlinePage ||
+                  new Response("دون اتصال", {
+                    status: 503,
+                    headers: { "Content-Type": "text/plain; charset=utf-8" },
+                  }),
               ),
           ),
         ),
@@ -86,20 +91,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  /* الخطوط والأيقونات: كاش أولًا (نادرًا ما تتغير) */
-  if (
-    url.origin === self.location.origin &&
-    (url.pathname.startsWith("/icons/") || url.pathname.startsWith("/_next/static/"))
-  ) {
+  /* الخطوط والأيقونات المحلية: كاش أولًا (نادرًا ما تتغير) */
+  if (url.origin === self.location.origin && url.pathname.startsWith("/icons/")) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>
           cached ||
-          fetch(request).then((response) => {
-            const copy = response.clone();
-            caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
-            return response;
-          }),
+          fetch(request)
+            .then((response) => {
+              if (response.ok) {
+                const copy = response.clone();
+                caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+              }
+              return response;
+            })
+            .catch(() => new Response("", { status: 504 })),
       ),
     );
     return;
@@ -114,34 +120,44 @@ self.addEventListener("fetch", (event) => {
       caches.match(request).then(
         (cached) =>
           cached ||
-          fetch(request).then((response) => {
-            const copy = response.clone();
-            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
-            return response;
-          }),
+          fetch(request)
+            .then((response) => {
+              if (response.ok) {
+                const copy = response.clone();
+                caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+              }
+              return response;
+            })
+            .catch(() => new Response("", { status: 504 })),
       ),
     );
     return;
   }
 
-  /* بيان التطبيق (Manifest): الشبكة أولًا دائمًا — حتى يرى متصفح
-     أندرويد أحدث اسم وأيقونات عند تحديث WebAPK المثبّت على
-     الشاشة الرئيسية؛ تقديم نسخة قديمة من الكاش يعني بقاء اسم
-     التطبيق القديم تحت الأيقونة رغم تصحيح الملف */
+  /* لا تتدخل في أي نطاقات خارجية أخرى (مثل Cloudinary أو صور Google) */
+  if (url.origin !== self.location.origin) return;
+
+  /* بيان التطبيق (Manifest): الشبكة أولًا دائمًا */
   if (url.pathname === "/manifest.webmanifest") {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
-        .catch(() => caches.match(request)),
+        .catch(() =>
+          caches
+            .match(request)
+            .then((cached) => cached || new Response("{}", { status: 503, headers: { "Content-Type": "application/manifest+json" } })),
+        ),
     );
     return;
   }
 
-  /* باقي الأصول: كاش أولًا مع تحديث خلفي */
+  /* باقي الأصول المحلية فقط: كاش أولًا مع تحديث خلفي وضمان عدم إرجاع undefined */
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
@@ -152,7 +168,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response("", { status: 504 }));
       return cached || networkFetch;
     }),
   );
