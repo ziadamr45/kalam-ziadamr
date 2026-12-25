@@ -12,7 +12,7 @@ import { SOCIAL_KEYS, SOCIAL_LABELS, SOCIAL_LINKS, type SocialKey } from "@/lib/
  * hydration)، ثم يُستبدل بعد التحميل بنص التذييل المُدار من لوحة التحكم.
  */
 const DEFAULT_FOOTER_TEXT = "نُشر بعناية.. لكلام له لازمة.";
-const DEFAULT_COPYRIGHT = "© كلام له لازمة — جميع الحقوق محفوظة";
+const DEFAULT_COPYRIGHT = "© كلام له لازمة · جميع الحقوق محفوظة";
 
 /* الروابط الرسمية المعتمدة — مصدر الحقيقة الموحد lib/constants/socials.ts،
    ويُدمج فوقها تجاوز الأدمن اللحظي من التكوين السيادي (social.*) */
@@ -75,8 +75,6 @@ const DEFAULT_SOCIALS: SocialEntry[] = SOCIAL_KEYS.map((key) => ({
 /* مفاتيح روابط المطوّر والموقع الشخصي — تُفصل عن منصات التواصل والمتابعة */
 const DEV_SOCIAL_KEYS = new Set<SocialKey>(["devto", "portfolio", "github", "linkedin"]);
 
-/* زر أيقونة موحد: مربع 36px يحتضن أيقونة 18px رسمية دقيقة،
-   بلون الحبر الكامل للتباين وتوهج نحاسي عند التحويم */
 function SocialChip({ s }: { s: SocialEntry }) {
   return (
     <a
@@ -96,29 +94,18 @@ function SocialChip({ s }: { s: SocialEntry }) {
 export function Footer({
   initialSections,
 }: {
-  /* الأقسام الحية الواردة من الخادم (مجلوبة من Neon عبر مكوّن SiteFooter) —
-     تُرسم في HTML السيرفر نفسه فتراها الزواحف ونماذج الذكاء الاصطناعي
-     مطابقة لما يعتمده الأدمن دون انتظار JavaScript */
   initialSections?: { slug: string; name: string }[];
 } = {}) {
   const [footerText, setFooterText] = useState(DEFAULT_FOOTER_TEXT);
-  /* التكوين السيادي: نص حقوق النشر والروابط الرسمية — يحكمهما الأدمن لحظيًا */
   const [copyright, setCopyright] = useState(DEFAULT_COPYRIGHT);
   const [socials, setSocials] = useState<SocialEntry[]>(DEFAULT_SOCIALS);
-  /* الأقسام الحية — ما يمرره السيرفر يُرسم فورًا (بلا مشاكل hydration)،
-     ولا نعيد الأقسام القديمة إذا كانت القائمة فارغة.
-     تُحدّث القائمة بعد التحميل بالأقسام الفعلية من قاعدة البيانات */
   const [sections, setSections] = useState<{ slug: string; name: string }[]>(
     initialSections ?? [],
   );
 
-  /* التقسيم المتوازن على إيقاع خماسي: منصات التواصل والمتابعة (10) صفّا 5+5،
-     ثم فاصل رقيق وتحته روابط المطوّر والموقع الشخصي (4) صفًا واحدًا —
-     والمفاتيح الجديدة من التكوين السيادي تلتصق بالمجموعة الأولى تلقائيًا */
   const platformGroup = socials.filter((s) => !DEV_SOCIAL_KEYS.has(s.key));
   const devGroup = socials.filter((s) => DEV_SOCIAL_KEYS.has(s.key));
 
-  /* جلب نص التذييل المُدار من لوحة التحكم — يستفيد من كاش المتصفح والحافة */
   useEffect(() => {
     let alive = true;
     fetch("/api/public-config")
@@ -127,15 +114,12 @@ export function Footer({
         if (alive && d?.FOOTER_TEXT) setFooterText(d.FOOTER_TEXT);
         if (alive && d?.COPYRIGHT_TEXT) setCopyright(d.COPYRIGHT_TEXT);
         if (alive && Array.isArray(d?.LIVE_SECTIONS)) {
-          /* الأقسام الحية من قاعدة البيانات — مصدر الحقيقة الواحد للتذييل */
           const live = (d.LIVE_SECTIONS as { slug: string; name: string }[]).filter(
             (s) => s.slug && s.name,
           );
           setSections(live);
         }
         if (alive && Array.isArray(d?.SOCIAL_LINKS) && d.SOCIAL_LINKS.length > 0) {
-          /* الروابط الرسمية الموحدة من التكوين السيادي — social.* فوق الافتراضيات،
-             والمفاتيح المعروفة تأخذ أيقونتها، والجديدة بأيقونة عامة (◈) */
           const bundle = d.SOCIAL_LINKS as { key?: string; label?: string; url?: string }[];
           const mapped = bundle
             .filter((e) => e.url && (e.key || e.label))
@@ -173,7 +157,6 @@ export function Footer({
               <br />
               منصة فكرية نقية: بلا ضجيج، بلا إعلانات، بلا حشو.
             </p>
-            {/* منصات صاحب المنصة — مجمّعة ومتوازنة */}
             <div className="mt-4">
               <div className="grid max-w-[236px] grid-cols-5 gap-2">
                 {platformGroup.map((s) => (
@@ -267,4 +250,4 @@ export function Footer({
       </div>
     </footer>
   );
-             }
+}
