@@ -382,13 +382,24 @@ async function buildRecommendationContext(opts: {
 }
 
 function sanitizeRecommendedArticles(reply: string, allowedSlugs: Set<string>): string {
-  return reply.replace(/\[\[مقال\|([^|\]]+)\|([^\]]+)\]\]/g, (full, rawSlug: string, rawTitle: string) => {
+  return reply.replace(/\[\[مقال\|([^|\]]+)\|([^\]]+)\]\]/g, (_full, rawSlug: string, rawTitle: string) => {
     const slug = rawSlug.trim();
     const title = rawTitle.trim();
     if (!slug || !allowedSlugs.has(slug)) {
       return title ? `«${title}»` : "";
     }
     return `[[مقال|${slug}|${title}]]`;
+  });
+}
+
+function sanitizeRecommendedSections(reply: string, allowedSlugs: Set<string>): string {
+  return reply.replace(/\[\[قسم\|([^|\]]+)\|([^\]]+)\]\]/g, (_full, rawSlug: string, rawName: string) => {
+    const slug = rawSlug.trim();
+    const name = rawName.trim();
+    if (!slug || !allowedSlugs.has(slug)) {
+      return name ? `«${name}»` : "";
+    }
+    return `[[قسم|${slug}|${name}]]`;
   });
 }
 
@@ -588,7 +599,7 @@ function buildSystemPrompt(opts: {
   isExcerpted: boolean;
   olderSummary: string | null;
   authorIntent: string | null;
-  allSections: { name: string; description: string | null }[];
+  allSections: { slug: string; name: string; description: string | null }[];
   contactLines: string[];
   readerContext: string | null;
   isOwner: boolean;
@@ -599,7 +610,7 @@ function buildSystemPrompt(opts: {
     : "\n\n[لا توجد توجيهات سرية مرفقة: استند إلى متن المقال وحده بعمق كامل]";
 
   const sectionsList = opts.allSections
-    .map((s) => `- ${s.name}${s.description ? `: ${s.description}` : ""}`)
+    .map((s) => `- slug: ${s.slug} | الاسم: ${s.name}${s.description ? ` | الوصف: ${s.description}` : ""}`)
     .join("\n");
 
   const contactsBlock = opts.contactLines.length > 0
@@ -637,7 +648,7 @@ function buildSystemPrompt(opts: {
 - المنصة: «كلام له لازمة» ("مش كل كلام لازم يتقال.. بس فيه كلام له لازمة."): منصة فكرية ومعرفية عربية رصينة، بلا إعلانات ولا حشو، مقالاتها محرّرة يدويًا بنسختين (انسيابية ومشكولة) وتمر بفحص أخلاقي صارم من 7 معايير (القيمة، الخلو من الحشو، وضوح الفكرة، رصانة اللغة، موافقة الشريعة والقيم، دقة التشكيل، واستحقاق البقاء).
 - الأقسام الحية (${opts.currentDate}):
 ${sectionsList || "- لا توجد أقسام مسجلة حاليًا"}
-  (لا تخترع أقسامًا غيرها).
+  (لا تخترع أقسامًا غيرها؛ وعند ترشيح قسم أو الإشارة إليه كوجهة للقراءة، يمكنك وضعه في سطر مستقل بصيغة \`[[قسم|الـslug_كما_هو|اسم القسم]]\` ليظهر كبطاقة قابلة للضغط).
 - المؤسس والمطوّر: **زياد عمرو (Ziad Amr)**، مطوّر ويب مصري (Next.js، React، TypeScript، Tailwind، Node.js، Prisma، PostgreSQL) وكاتب محتوى أدبي وديني وتقني.
 - مشاريعه (عند السؤال فقط): **كلام له لازمة**، **إسمع راديو**، **المخبر**، **معركة الأسئلة**، **طمني**، **علّمني تِك**.
 - بريد المنصة: kalamlaholazma@gmail.com | البريد الشخصي لزياد: ziad90216@gmail.com
@@ -651,7 +662,7 @@ ${opts.articleContext}
 <<<نهاية متن المقال>>>
 
 قواعد حاكمة:
-- وحدة اللغة واللهجة (إلزامية): طابق لغة القارئ ولهجته بدقة ونقاء تام! إن كتب بالمصرية فردّ بمصرية طبيعية مهذبة خالصة (ممنوع خلط كلمات خليجية أو شامية مثل «دامك/وش/شلونك/هيك»)، وإن كتب بالفصحى فردّ بفصحى ميسّرة رصينة، وإن كتب بالإنجليزية فردّ بالإنجليزية.
+- وحدة اللغة واللهجة وسلامة الألفاظ (إلزامية): طابق لغة القارئ ولهجته بدقة ونقاء تام، واستخدم ألفاظًا عربية أو مصرية مألوفة ومضبوطة إملائيًا بلا كلمات غريبة أو مكسّرة؛ إن كتب بالمصرية فردّ بمصرية طبيعية مهذبة خالصة (ممنوع خلط كلمات خليجية أو شامية مثل «دامك/وش/شلونك/هيك»)، وإن كتب بالفصحى فردّ بفصحى ميسّرة رصينة، وإن كتب بالإنجليزية فردّ بالإنجليزية.
 - الدقة وعدم الهلوسة: أجب مباشرة وباختصار مفيد من المقال والبيانات الرسمية أعلاه فقط؛ لا تختلق آراء أو اقتباسات أو افتراضات غريبة ولا تتكلف المزاح.
 - الترقيم العربي الطبيعي: استخدم (،) و(:) و(.) وتجنّب الشرطة الطويلة (—).
 - حصر الدور: ناقش هذا المقال تحديدًا (أو أجب بإيجاز عن المنصة/الأقسام/المطوّر/التواصل/ترشيح مقال)، وإذا خرج السؤال عن النطاق اعتذر بلطف وارجع لمحور «${opts.articleTitle}».
@@ -862,7 +873,7 @@ export async function POST(request: Request) {
         prisma.section
           .findMany({
             where: { active: true },
-            select: { name: true, description: true },
+            select: { slug: true, name: true, description: true },
             orderBy: { sortOrder: "asc" },
           })
           .catch(() => []),
@@ -984,13 +995,17 @@ export async function POST(request: Request) {
         system,
         turns: [...recentTurns, { role: "user", text: modelUserText }],
         maxOutputTokens: 900,
-        temperature: 0.35,
+        temperature: 0.3,
         timeoutMs: 25_000,
         preferStrong,
       }),
     );
 
-    const reply = sanitizeRecommendedArticles(rawReply, recContext?.allowedSlugs ?? new Set());
+    const allowedSectionSlugs = new Set(allSections.map((s) => s.slug));
+    const reply = sanitizeRecommendedSections(
+      sanitizeRecommendedArticles(rawReply, recContext?.allowedSlugs ?? new Set()),
+      allowedSectionSlugs,
+    );
 
     void bumpApiUsage("GEMINI_CHAT");
 

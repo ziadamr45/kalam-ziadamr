@@ -138,6 +138,7 @@ export default async function HomePage() {
             </h2>
             <Link
               href="/about#publishing-schedule"
+              prefetch={true}
               className="group font-ui inline-flex flex-wrap items-center gap-x-2 gap-y-1 py-0.5 text-xs font-medium transition-all duration-300 sm:rounded-full sm:border sm:border-(--border) sm:bg-(--surface) sm:px-3.5 sm:py-1.5 sm:font-semibold sm:hover:border-(--accent) sm:hover:bg-(--accent-soft)"
               style={{ color: "var(--ink-muted)" }}
             >
@@ -146,11 +147,11 @@ export default async function HomePage() {
                 style={{ background: "var(--accent)" }}
                 aria-hidden
               />
-              <span className="transition-colors group-hover:text-(--accent-strong)">
+              <span className="transition-colors group-hover:text-(--ink)">
                 مقالان أسبوعيًا · الإثنين والخميس
               </span>
               <span
-                className="inline-flex items-center gap-1 font-semibold transition-colors sm:hidden"
+                className="inline-flex items-center gap-1 font-semibold transition-colors"
                 style={{ color: "var(--accent-strong)" }}
               >
                 <span>· عرض الجدول</span>
@@ -170,21 +171,6 @@ export default async function HomePage() {
                   <path d="m11 6-6 6 6 6" />
                 </svg>
               </span>
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-                className="hidden transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:text-(--accent-strong) sm:inline-block"
-              >
-                <path d="M19 12H5" />
-                <path d="m11 6-6 6 6 6" />
-              </svg>
             </Link>
           </div>
 
@@ -236,6 +222,7 @@ export default async function HomePage() {
                 <Link
                   key={s.slug}
                   href={`/section/${s.slug}`}
+                  prefetch={true}
                   className={`group relative overflow-hidden rounded-2xl border p-5 shadow-soft transition-all duration-500 ease-fluid hover:-translate-y-1 hover:shadow-lift ${hasCustom ? "section-card-custom" : ""}`}
                   style={
                     hasCustom

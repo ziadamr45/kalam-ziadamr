@@ -136,6 +136,12 @@ export function CommentsSection({
       const target = comments.find((c) => c.id === targetId);
       if (!target) return;
 
+      try {
+        if (window.sessionStorage.getItem("kalam_focus_comment") === targetId) {
+          window.sessionStorage.removeItem("kalam_focus_comment");
+        }
+      } catch {}
+
       /* افتح الردود سواء كان الهدف ردًا داخل تعليق أم تعليقًا رئيسيًا لديه ردود */
       const parentToOpen = target.parentId
         ? target.parentId
@@ -153,9 +159,9 @@ export function CommentsSection({
       const tryScrollAndHighlight = () => {
         const el = document.getElementById(`comment-${targetId}`);
         if (!el) {
-          if (attempts < 8) {
+          if (attempts < 12) {
             attempts += 1;
-            scrollTimer = window.setTimeout(tryScrollAndHighlight, 80);
+            scrollTimer = window.setTimeout(tryScrollAndHighlight, 90);
           }
           return;
         }
@@ -169,12 +175,19 @@ export function CommentsSection({
         }, 5000);
       };
 
-      scrollTimer = window.setTimeout(tryScrollAndHighlight, parentToOpen ? 120 : 50);
+      scrollTimer = window.setTimeout(tryScrollAndHighlight, parentToOpen ? 140 : 60);
     };
 
-    const focusFromHash = () => {
+    const focusFromLocationOrPending = () => {
       const m = window.location.hash.match(/^#comment-([a-zA-Z0-9_-]+)$/);
-      if (m?.[1]) focusCommentById(m[1]);
+      if (m?.[1]) {
+        focusCommentById(m[1]);
+        return;
+      }
+      try {
+        const pending = window.sessionStorage.getItem("kalam_focus_comment");
+        if (pending) focusCommentById(pending);
+      } catch {}
     };
 
     const onCustomFocus = (e: Event) => {
@@ -182,10 +195,10 @@ export function CommentsSection({
       if (id) focusCommentById(id);
     };
 
-    focusFromHash();
+    focusFromLocationOrPending();
     /* جولة احتياطية قصيرة بعد استقرار التوجيه في Next.js App Router */
-    initTimer = window.setTimeout(focusFromHash, 260);
-    window.addEventListener("hashchange", focusFromHash);
+    initTimer = window.setTimeout(focusFromLocationOrPending, 320);
+    window.addEventListener("hashchange", focusFromLocationOrPending);
     window.addEventListener("kalam:focus-comment", onCustomFocus);
     return () => {
       if (scrollTimer !== null) window.clearTimeout(scrollTimer);
@@ -194,7 +207,7 @@ export function CommentsSection({
         window.clearTimeout(highlightTimerRef.current);
         highlightTimerRef.current = null;
       }
-      window.removeEventListener("hashchange", focusFromHash);
+      window.removeEventListener("hashchange", focusFromLocationOrPending);
       window.removeEventListener("kalam:focus-comment", onCustomFocus);
     };
   }, [comments]);
@@ -744,7 +757,7 @@ export function CommentsSection({
                   disabled={deleteBusy === c.id}
                   onClick={() => void deleteOwnComment(c.id)}
                   className="rounded-full px-2.5 py-1 font-bold text-white transition-opacity disabled:opacity-60"
-                  style={{ background: "#b4443c" }}
+                  style={{ background: "var(--danger, #b4443c)" }}
                 >
                   {deleteBusy === c.id ? "جارٍ الحذف…" : "تأكيد الحذف"}
                 </button>
@@ -773,7 +786,7 @@ export function CommentsSection({
                       setDeleteConfirm(null);
                     }
                   }}
-                  className="no-touch-grow flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-95"
+                  className="no-touch-grow flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border transition-colors hover:border-(--accent) hover:bg-(--accent-soft) active:scale-95"
                   style={{
                     background: isEditing ? "var(--accent-soft)" : "var(--bg-soft)",
                     borderColor: isEditing ? "var(--accent)" : "var(--border)",
@@ -783,18 +796,19 @@ export function CommentsSection({
                   aria-label="تعديل تعليقي"
                 >
                   <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2"
+                    strokeWidth="1.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
+                    shapeRendering="geometricPrecision"
                     aria-hidden
                   >
-                    <path d="M12 20h9" />
-                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    <path d="M11.5 2.5a1.5 1.5 0 0 1 2 2L5.5 12.5 2.5 13.5l1-3 8-8Z" />
+                    <path d="M9.5 4.5l2 2" />
                   </svg>
                 </button>
                 <button
@@ -803,31 +817,32 @@ export function CommentsSection({
                     setDeleteConfirm(c.id);
                     setEditId(null);
                   }}
-                  className="no-touch-grow flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-95"
+                  className="no-touch-grow flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border transition-colors hover:border-red-500/40 hover:bg-red-500/10 active:scale-95"
                   style={{
                     background: "var(--bg-soft)",
                     borderColor: "var(--border)",
-                    color: "#b4443c",
+                    color: "var(--danger, #b4443c)",
                   }}
                   title="حذف تعليقي"
                   aria-label="حذف تعليقي"
                 >
                   <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2"
+                    strokeWidth="1.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
+                    shapeRendering="geometricPrecision"
                     aria-hidden
                   >
-                    <path d="M3 6h18" />
-                    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    <path d="M10 11v6" />
-                    <path d="M14 11v6" />
+                    <path d="M2.5 4.5h11" />
+                    <path d="M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5" />
+                    <path d="M4 4.5l.7 8.2a1.3 1.3 0 0 0 1.3 1.3h4a1.3 1.3 0 0 0 1.3-1.3L12 4.5" />
+                    <path d="M6.75 7.25v4" />
+                    <path d="M9.25 7.25v4" />
                   </svg>
                 </button>
               </div>
@@ -842,7 +857,7 @@ export function CommentsSection({
                 setReportFor(reportFor === c.id ? null : c.id);
                 setReportError(null);
               }}
-              className="no-touch-grow flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-95"
+              className="no-touch-grow flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-colors hover:border-(--accent) hover:bg-(--accent-soft) active:scale-95"
               style={{
                 background: "var(--bg-soft)",
                 borderColor: "var(--border)",
@@ -851,9 +866,20 @@ export function CommentsSection({
               title="إبلاغ عن التعليق"
               aria-label="إبلاغ عن التعليق"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-                <path d="M4 22v-7" />
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                shapeRendering="geometricPrecision"
+                aria-hidden
+              >
+                <path d="M3.5 14V2.5" />
+                <path d="M3.5 3h8.5l-1.5 3 1.5 3H3.5" />
               </svg>
             </button>
           )}

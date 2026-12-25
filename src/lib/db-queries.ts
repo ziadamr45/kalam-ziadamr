@@ -431,42 +431,58 @@ export async function getApprovedComments(articleId: string) {
   );
 }
 
+const getCachedCommentVoteStats = unstable_cache(
+  async (articleId: string): Promise<Record<string, { likes: number; dislikes: number }>> => {
+    const comments = await withDbRetry(() =>
+      prisma.comment.findMany({
+        where: { articleId, status: "APPROVED" },
+        select: { id: true },
+      }),
+    );
+    const ids = comments.map((c) => c.id);
+    if (!ids.length) return {};
+    const grouped = await withDbRetry(() =>
+      prisma.commentVote.groupBy({
+        by: ["commentId", "value"],
+        where: { commentId: { in: ids } },
+        _count: { value: true },
+      }),
+    );
+    const stats: Record<string, { likes: number; dislikes: number }> = {};
+    for (const g of grouped) {
+      const row = (stats[g.commentId] ??= { likes: 0, dislikes: 0 });
+      if (g.value === "LIKE") row.likes = g._count.value;
+      else row.dislikes = g._count.value;
+    }
+    return stats;
+  },
+  ["comment-vote-stats-v1"],
+  { revalidate: 60, tags: ["articles", "comments"] },
+);
+
 export async function getCommentVoteStats(articleId: string) {
-  const comments = await withDbRetry(() =>
-    prisma.comment.findMany({
-      where: { articleId, status: "APPROVED" },
-      select: { id: true },
-    }),
-  );
-  const ids = comments.map((c) => c.id);
-  if (!ids.length) return {};
-  const grouped = await withDbRetry(() =>
-    prisma.commentVote.groupBy({
-      by: ["commentId", "value"],
-      where: { commentId: { in: ids } },
-      _count: { value: true },
-    }),
-  );
-  const stats: Record<string, { likes: number; dislikes: number }> = {};
-  for (const g of grouped) {
-    const row = (stats[g.commentId] ??= { likes: 0, dislikes: 0 });
-    if (g.value === "LIKE") row.likes = g._count.value;
-    else row.dislikes = g._count.value;
-  }
-  return stats;
+  return getCachedCommentVoteStats(articleId);
 }
 
+const getCachedInteractionCounts = unstable_cache(
+  async (articleId: string): Promise<{ likes: number; dislikes: number }> => {
+    const grouped = await withDbRetry(() =>
+      prisma.interaction.groupBy({
+        by: ["value"],
+        where: { articleId },
+        _count: { value: true },
+      }),
+    );
+    const likes = grouped.find((g) => g.value === 1)?._count.value ?? 0;
+    const dislikes = grouped.find((g) => g.value === -1)?._count.value ?? 0;
+    return { likes, dislikes };
+  },
+  ["interaction-counts-v1"],
+  { revalidate: 60, tags: ["articles"] },
+);
+
 export async function getInteractionCounts(articleId: string) {
-  const grouped = await withDbRetry(() =>
-    prisma.interaction.groupBy({
-      by: ["value"],
-      where: { articleId },
-      _count: { value: true },
-    }),
-  );
-  const likes = grouped.find((g) => g.value === 1)?._count.value ?? 0;
-  const dislikes = grouped.find((g) => g.value === -1)?._count.value ?? 0;
-  return { likes, dislikes };
+  return getCachedInteractionCounts(articleId);
 }
 
 export async function getMyVote(

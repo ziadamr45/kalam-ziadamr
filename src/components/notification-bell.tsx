@@ -280,17 +280,20 @@ export function NotificationDetailModal({
             <Link
               href={item.link}
               onClick={() => {
-                onClose();
                 const m = item.link?.match(/#comment-([a-zA-Z0-9_-]+)$/);
                 if (m?.[1]) {
                   const targetId = m[1];
+                  try {
+                    window.sessionStorage.setItem("kalam_focus_comment", targetId);
+                  } catch {}
                   window.setTimeout(() => {
                     window.dispatchEvent(new CustomEvent("kalam:focus-comment", { detail: { id: targetId } }));
-                  }, 120);
+                  }, 140);
                 }
+                onClose();
               }}
               className="rounded-xl px-4 py-2 text-xs font-bold transition-transform active:scale-[0.98]"
-              style={{ background: "var(--accent)", color: "#fff" }}
+              style={{ background: "var(--accent)", color: "var(--on-accent, #fff)" }}
             >
               الانتقال إلى الحدث
             </Link>
@@ -695,7 +698,7 @@ function NotificationList({
   );
 }
 
-/* ===================== التوست اللحظي — للحدث الحي الجديد حصرًا ===================== */
+/* ===================== التوست اللحظي — للحدث الحي الجديد حصرًا + نافذة التفاصيل الوحيدة ===================== */
 
 export function NotificationToasts() {
   const { toast, dismissToast, dismiss, openDetail, detail, closeDetail } = useNotifications();
@@ -784,7 +787,7 @@ export function NotificationToasts() {
 export function NotificationBell() {
   const {
     items, unread, authed, pushState, enabling, enablePush,
-    markAll, dismiss, openDetail, detail, closeDetail,
+    markAll, dismiss, openDetail,
   } = useNotifications();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"all" | "unread">("all");
@@ -816,7 +819,7 @@ export function NotificationBell() {
         aria-expanded={open}
         title="الإشعارات"
         data-tour="notif-bell"
-        className="relative rounded-full p-2 transition-all hover:scale-110 hover:bg-(--accent-soft)"
+        className="relative rounded-full p-2 transition-colors hover:bg-(--accent-soft)"
         style={{ color: "var(--ink)" }}
       >
         <BellGlyph />
@@ -825,7 +828,7 @@ export function NotificationBell() {
 
       {open && (
         <div
-          className="absolute left-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border p-2 shadow-lift animate-fade-in"
+          className="absolute left-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border p-2 shadow-lift will-change-[opacity,transform]"
           style={{ background: "var(--surface)", borderColor: "var(--border)" }}
         >
           <div className="flex items-center justify-between px-3 py-2">
@@ -859,7 +862,7 @@ export function NotificationBell() {
                 role="tab"
                 aria-selected={tab === key}
                 onClick={() => setTab(key)}
-                className="rounded-lg px-2 py-1.5 text-[11px] font-bold transition-all"
+                className="rounded-lg px-2 py-1.5 text-[11px] font-bold transition-colors"
                 style={
                   tab === key
                     ? { background: "var(--surface)", color: "var(--accent-strong)", boxShadow: "var(--shadow-soft)" }
@@ -872,15 +875,20 @@ export function NotificationBell() {
           </div>
 
           <div className="max-h-80 overflow-y-auto overscroll-contain">
-            <NotificationList items={shown} onOpen={openDetail} onDismiss={dismiss} />
+            <NotificationList
+              items={shown}
+              onOpen={(item) => {
+                setOpen(false);
+                openDetail(item);
+              }}
+              onDismiss={dismiss}
+            />
           </div>
           <div className="mt-1 border-t pt-2" style={{ borderColor: "var(--border)" }}>
             <PushEnableRow authed={authed} pushState={pushState} enabling={enabling} onEnable={enablePush} />
           </div>
         </div>
       )}
-
-      {detail && <NotificationDetailModal item={detail} onClose={closeDetail} onDismiss={dismiss} />}
     </div>
   );
 }
@@ -889,7 +897,7 @@ export function NotificationBell() {
 export function DrawerNotifications() {
   const {
     items, unread, authed, pushState, enabling, enablePush,
-    markAll, dismiss, openDetail, detail, closeDetail,
+    markAll, dismiss, openDetail,
   } = useNotifications();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"all" | "unread">("all");
@@ -968,8 +976,6 @@ export function DrawerNotifications() {
           </div>
         </div>
       )}
-
-      {detail && <NotificationDetailModal item={detail} onClose={closeDetail} onDismiss={dismiss} />}
     </div>
   );
 }

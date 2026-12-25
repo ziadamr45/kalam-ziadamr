@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getArticleByShortCode, safeDecodeSlug } from "@/lib/db-queries";
+import { getArticleByShortCode, getPublishedArticleLinks, safeDecodeSlug } from "@/lib/db-queries";
 import { ArticleView, buildArticleMetadata } from "@/app/article/article-view";
 
 /**
@@ -10,6 +10,13 @@ import { ArticleView, buildArticleMetadata } from "@/app/article/article-view";
  * قصيرًا، وهو الـcanonical والـog:url. المسار /article/<slug> يبقى شغالًا كما هو.
  */
 export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const links = await getPublishedArticleLinks();
+  return links
+    .filter((a): a is { slug: string; shortCode: string; updatedAt: Date } => Boolean(a.shortCode))
+    .map((a) => ({ code: a.shortCode }));
+}
 
 export async function generateMetadata({
   params,

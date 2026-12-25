@@ -110,7 +110,7 @@ export default function ContinueReadingBadge({ slug, articleId }: { slug: string
         }
       } catch {}
 
-      if (status === "authenticated" && Date.now() - lastSaved.current > 20000 && savedMax.pct >= 2) {
+      if (status === "authenticated" && Date.now() - lastSaved.current > 8000 && savedMax.pct >= 2) {
         lastSaved.current = Date.now();
         fetch("/api/progress", {
           method: "POST",
