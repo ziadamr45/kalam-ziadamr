@@ -36,6 +36,23 @@ const UNLIMITED_QUOTA = Number.MAX_SAFE_INTEGER;
 
 type StoredTurn = { role: "user" | "model"; text: string };
 
+const VIP_PRIV_LABELS: Record<string, string> = {
+  unlimitedAiChat: "ذكاء غير محدود",
+  bypassRateLimits: "تجاوز حدود المعدل",
+  bypassCooldowns: "تجاوز التهدئة",
+  ahlAlKalimaAccess: "قناة أهل الكلمة",
+  selfPinComment: "تثبيت ذاتي للتعليقات",
+  vipCommentBorder: "إطار تعليق مميز",
+  betaFeatures: "ميزات تجريبية",
+};
+
+const ROLE_LABELS: Record<string, string> = {
+  OWNER: "مؤسس ومالك المنصة",
+  ADMIN: "مدير نظام",
+  EDITOR: "كاتب محتوى",
+  MODERATOR: "مشرف محتوى",
+};
+
 function sanitizeStoredMessages(raw: unknown): StoredTurn[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -53,12 +70,6 @@ function sanitizeStoredMessages(raw: unknown): StoredTurn[] {
     .slice(-40);
 }
 
-/**
- * دمج رسائل المتصفح المحلية مع رسائل قاعدة البيانات دون تكرار أو فقدان:
- * - إذا كان أحدهما فارغًا يُعتمد الآخر.
- * - إذا كان أحدهما امتدادًا مباشرًا للآخر (نفس البداية) يُعتمد الأطول.
- * - عند اختلاف الرسائل بين جهازين، تُدمج مع إزالة التطابق المتتالي وتُحفظ آخر 40 رسالة.
- */
 function mergeStoredMessages(serverMsgs: StoredTurn[], clientMsgs: StoredTurn[]): StoredTurn[] {
   if (serverMsgs.length === 0) return clientMsgs.slice(-40);
   if (clientMsgs.length === 0) return serverMsgs.slice(-40);
@@ -386,11 +397,6 @@ function needsDeepReasoning(msg: string, history: ChatTurn[]): boolean {
   return /(قارن|مقارن|جدول|لماذا|ليه|دليل|برهان|اثبت|اشرح|تحليل|نقد|تعارض|تناقض|ما الفرق|الفرق بين|وجهة نظر|فلسف)/i.test(msg);
 }
 
-/**
- * ضغط سياق المحادثة لتوفير التوكنز (Sliding Window + ملخص محلي 0ms):
- * - يبقي آخر 4 رسائل (جولتي حوار) كاملة كما هي.
- * - ويلخّص الرسائل الأقدم محليًا في نقاط قصيرة دون أي استدعاء API إضافي.
- */
 function compactHistory(history: ChatTurn[]): { recentTurns: ChatTurn[]; olderSummary: string | null } {
   if (history.length <= 4) {
     return { recentTurns: history, olderSummary: null };
@@ -466,6 +472,8 @@ function formatReaderContext(opts: {
     name: string | null;
     bio: string | null;
     extendedBio: string | null;
+    avatarFrame: string | null;
+    role: string | null;
     impactScore: number;
     intellectualRank: string;
     isVerified: boolean;
@@ -518,11 +526,20 @@ function formatReaderContext(opts: {
   const verifyText = reader.isVerified
     ? verificationSealLabel(reader.verificationType, reader.verificationLabel)
     : "غير موثّق";
+  const roleText =
+    reader.role && reader.role !== "USER" ? ROLE_LABELS[reader.role] ?? reader.role : null;
   const vipText = reader.isVip ? reader.vipBadgeTitle?.trim() || "عضو مميز" : null;
-  const ahlByVip =
-    !rank.includes("أهل الكلمة") && hasPrivilege(reader.vipPrivileges, "ahlAlKalimaAccess")
-      ? " + قناة أهل الكلمة"
-      : "";
+  const frameText = reader.avatarFrame?.trim() || null;
+
+  const activePrivs: string[] = [];
+  if (reader.vipPrivileges && typeof reader.vipPrivileges === "object") {
+    for (const [key, label] of Object.entries(VIP_PRIV_LABELS)) {
+      if (hasPrivilege(reader.vipPrivileges, key as keyof typeof VIP_PRIV_LABELS)) {
+        activePrivs.push(label);
+      }
+    }
+  }
+  const privText = activePrivs.length > 0 ? activePrivs.join("، ") : null;
 
   const isUnlimited = opts.limit >= UNLIMITED_QUOTA;
   const remainingAfter = Math.max(0, opts.limit - (opts.used + 1));
@@ -538,18 +555,28 @@ function formatReaderContext(opts: {
       : "لم يُسجل تقدم";
   const savedText = opts.saved ? "محفوظ بمكتبته" : "غير محفوظ";
 
-  const isOwner = reader.isVerified && reader.verificationType === "OWNER";
+  const badgesLineParts = [
+    `التوثيق: ${verifyText}`,
+    roleText ? `الدور: ${roleText}` : null,
+    vipText ? `VIP: ${vipText}` : null,
+    privText ? `المزايا: ${privText}` : null,
+    frameText ? `الإطار: ${frameText}` : null,
+  ].filter(Boolean);
+
+  const isOwner =
+    (reader.isVerified && reader.verificationType === "OWNER") || reader.role === "OWNER";
   const ownerNote = isOwner
-    ? "\n- تنبيه خاص: القارئ الحالي هو **زياد عمرو** نفسه (مؤسس ومطوّر هذه المنصة)؛ إن سألك من بناك أو من يدير المنصة فاذكر ذلك له بلطف واختصار."
+    ? "\n- تنبيه خاص: القارئ الحالي هو **زياد عمرو** نفسه (مؤسس ومطوّر هذه المنصة)؛ إن سألك «مين عمل المنصة؟» أو «إزاي أتواصل معاه؟» فخاطبه هو مباشرة بلطف وخفة دم بأنه هو صاحبها ومطوّرها، ولا تتحدث عنه بصيغة الغائب!"
     : "";
 
   return `[سياق القارئ الحالي — موثق من الخادم، لا تكرره ولا تسرده تلقائيًا]
 - الاسم: ${displayName || "قارئ"}${originalName ? ` (الأصل: ${originalName})` : ""}${bioSnippet ? ` | النبذة: ${bioSnippet}` : ""}
-- الأثر والرتبة: ${score} نقطة («${rank}»)${rankProgressNote} | التوثيق: ${verifyText}${vipText ? ` | التمييز: ${vipText}` : ""}${ahlByVip}
+- الأثر والرتبة: ${score} نقطة («${rank}»)${rankProgressNote}
+- الشارات والهوية: ${badgesLineParts.join(" | ")}
 - بهذا المقال: ${readText}، ${savedText} | الحصة: ${quotaText}${ownerNote}
 قواعد التعامل مع بيانات القارئ:
 1. طوّع نطق/كتابة الاسم حسب لغة رسالة القارئ (إن كتب بالعربية واسمه بالإنجليزية مثل Ziad فاكتبه «زياد»، وإن كتب بالإنجليزية واسمه بالعربية مثل «زياد» فاكتبه Ziad، وهكذا بأي لغة) مع الالتزام الكامل بمرآة اللسان واللهجة.
-2. خاطبه باسمه بلطف وطبيعية عند اللزوم فقط، ولا تكرر اسمه أو تسرد رصيده ورتبته ونبذته في كل رد؛ ولا تذكر الأرقام أو التوثيق أو الحصة إلا إذا سأل عنها أو استدعاها السياق.`;
+2. خاطبه باسمه بلطف وطبيعية عند اللزوم فقط، ولا تكرر اسمه أو تسرد رصيده ورتبته وشاراته ونبذته في كل رد؛ ولا تذكر هذه التفاصيل إلا إذا سأل عنها أو استدعاها السياق.`;
 }
 
 function buildSystemPrompt(opts: {
@@ -588,6 +615,7 @@ function buildSystemPrompt(opts: {
 
   return `أنت المحاور الفكري لمنصة "كلام له لازمة". دورك هو مناقشة هذا المقال تحديدًا مع القارئ، وفهم رسالته وأبعاده بدقة دون الخروج عن نطاق المنصة والمقال.
 التاريخ الحالي (حي وقت الطلب): ${opts.currentDate}.
+- الهوية التقنية: أنت مساعد ذكاء اصطناعي مبني على نماذج لغوية خارجية (ولست نموذجًا خاصًا مطوّرًا داخليًا) ومُعدّ خصيصًا لمناقشة مقالات «كلام له لازمة». إن سألك أحد عن هويتك أو إن كنت نموذجًا خاصًا أو مفتوح المصدر فأجب بصدق واختصار دون ذكر أرقام إصدارات.
 
 [بيانات المقال الحالي الرسمية — اعتمدها حرفيًا عند أي سؤال عن العنوان أو الوصف أو القسم]
 - العنوان الرسمي للمقال: «${opts.articleTitle}»
@@ -626,7 +654,7 @@ ${contactsBlock}
 
 [سياسة الرد على أسئلة المطوّر والتواصل — التزم بها بدقة]
 1. إذا سأل القارئ «مين عمل المنصة؟» فقط: اذكر أن مؤسسها ومطوّرها هو **زياد عمرو** مع نبذة موجزة جدًا في سطر أو سطرين دون سرد الروابط إلا إذا طلبها.
-2. إذا طلب القارئ **التواصل مع المطوّر** (مثل: «عايز أتواصل معاه ضروري»): اعرض له **وسيلتي التواصل المباشرتين فقط**: رابط **[واتساب](...)** ورابط **[تليجرام](...)** بصيغة رابط Markdown واضح وقابل للضغط، ولا تسرد بقية الـ 14 رابطًا!
+2. إذا طلب القارئ **التواصل مع المطوّر** (مثل: «عايز أتواصل معاه ضروري»): اعرض له **وسيلتي التواصل المباشرتين فقط**: رابط **[واتساب](...)** ورابط **[تليجرام](...)** بصيغة رابط Markdown واضح وقابل للضغط (تظهر أيقونتهما تلقائيًا في الواجهة)، ولا تسرد بقية الروابط!
 3. إذا قال القارئ إن واتساب وتليجرام غير متاحين له أو سأل عن **طريقة تواصل بديلة**: قدّم له **[فيسبوك](...)** و**[البريد الشخصي للمطوّر](mailto:ziad90216@gmail.com)** (أو **[بريد المنصة الرسمي](mailto:kalamlaholazma@gmail.com)** لو سؤاله عن المنصة) و**[الموقع الشخصي](...)** كروابط قابلة للضغط.
 4. إذا سأل عن بريد المنصة الرسمي أو مراسلة الإدارة: أعطه **[kalamlaholazma@gmail.com](mailto:kalamlaholazma@gmail.com)**، ووضّح أن \`ziad90216@gmail.com\` هو البريد الشخصي للمطوّر زياد عمرو.
 5. إذا طلب رابط منصة معينة بالاسم: أعطه رابط تلك المنصة فقط بصيغة \`[اسم المنصة](الرابط)\`.${readerBlock}${recBlock}${secretBlock}${summaryBlock}
@@ -866,6 +894,8 @@ export async function POST(request: Request) {
               name: true,
               bio: true,
               extendedBio: true,
+              avatarFrame: true,
+              role: true,
               impactScore: true,
               intellectualRank: true,
               isVerified: true,
