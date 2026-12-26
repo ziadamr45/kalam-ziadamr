@@ -49,8 +49,6 @@ export function canonicalPathFor(article: { slug: string; shortCode?: string | n
     : `/article/${encodeURIComponent(article.slug)}`;
 }
 
-
-
 /** تقصير وصف الميتاداتا على حدود كلمة كاملة */
 function cleanMetaText(raw: string): string {
   const one = raw.replace(/\s+/g, " ").trim();
@@ -63,6 +61,7 @@ function cleanMetaText(raw: string): string {
 export function buildArticleMetadata(article: ArticleWithSection): Metadata {
   const metaDescription = cleanMetaText(article.summary);
   const canonicalPath = canonicalPathFor(article);
+  const coverUrl = article.coverImage || OG_LIGHT_IMAGE;
 
   return {
     title: article.title,
@@ -75,12 +74,13 @@ export function buildArticleMetadata(article: ArticleWithSection): Metadata {
       description: metaDescription,
       publishedTime: article.publishedAt?.toISOString(),
       modifiedTime: article.updatedAt.toISOString(),
-      images: [{ url: article.coverImage || OG_LIGHT_IMAGE, width: 1200, height: 630 }],
+      images: [{ url: coverUrl, width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title: article.title,
       description: metaDescription,
+      images: [coverUrl],
     },
   };
 }
@@ -102,22 +102,53 @@ export async function ArticleView({ article }: { article: ArticleWithSection }) 
   const articleFullUrl = `${siteUrl}${canonicalPathFor(article)}`;
   const watermarkedPrintCover = withCoverWatermark(article.coverImage);
 
+  const breadcrumbItems = [
+    { "@type": "ListItem", position: 1, name: "الرئيسية", item: siteUrl },
+    ...(article.section
+      ? [
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: article.section.name,
+            item: `${siteUrl}/section/${encodeURIComponent(article.section.slug)}`,
+          },
+        ]
+      : []),
+    {
+      "@type": "ListItem",
+      position: article.section ? 3 : 2,
+      name: article.title,
+      item: articleFullUrl,
+    },
+  ];
+
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: article.title,
-    description: cleanMetaText(article.summary),
-    image: [article.coverImage || OG_LIGHT_IMAGE],
-    datePublished: article.publishedAt?.toISOString(),
-    dateModified: article.updatedAt.toISOString(),
-    author: { "@type": "Organization", name: "كلام له لازمة" },
-    publisher: {
-      "@type": "Organization",
-      name: "كلام له لازمة",
-      logo: { "@type": "ImageObject", url: `${siteUrl}/icons/icon-512.png` },
-    },
-    mainEntityOfPage: { "@type": "WebPage", "@id": articleFullUrl },
-    inLanguage: "ar",
+    "@graph": [
+      {
+        "@type": "Article",
+        headline: article.title,
+        description: cleanMetaText(article.summary),
+        url: articleFullUrl,
+        image: [article.coverImage || OG_LIGHT_IMAGE],
+        datePublished: article.publishedAt?.toISOString(),
+        dateModified: article.updatedAt.toISOString(),
+        ...(article.section ? { articleSection: article.section.name } : {}),
+        author: { "@type": "Organization", name: "كلام له لازمة", url: siteUrl },
+        publisher: {
+          "@type": "Organization",
+          name: "كلام له لازمة",
+          url: siteUrl,
+          logo: { "@type": "ImageObject", url: `${siteUrl}/icons/icon-512.png?v=6` },
+        },
+        mainEntityOfPage: { "@type": "WebPage", "@id": articleFullUrl },
+        inLanguage: "ar",
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: breadcrumbItems,
+      },
+    ],
   };
 
   return (
@@ -329,6 +360,7 @@ export async function ArticleView({ article }: { article: ArticleWithSection }) 
                   article={{
                     id: a.id,
                     slug: a.slug,
+                    shortCode: a.shortCode,
                     title: a.title,
                     summary: a.summary,
                     readingTimeSec: a.readingTimeSec,
@@ -346,4 +378,4 @@ export async function ArticleView({ article }: { article: ArticleWithSection }) 
       </div>
     </>
   );
-      }
+}

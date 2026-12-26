@@ -22,6 +22,7 @@ export type ArticleCardSection = {
 export type ArticleCardRecord = {
   id: string;
   slug: string;
+  shortCode: string | null;
   title: string;
   summary: string;
   coverImage: string | null;
@@ -39,6 +40,7 @@ export type PersonalizedArticle = ArticleCardRecord & { reason: string };
 const ARTICLE_CARD_SELECT = {
   id: true,
   slug: true,
+  shortCode: true,
   title: true,
   summary: true,
   coverImage: true,
@@ -104,7 +106,7 @@ const getCachedLatestArticles = unstable_cache(
         select: ARTICLE_CARD_SELECT,
       }),
     ),
-  ["latest-articles-v2"],
+  ["latest-articles-v3"],
   { revalidate: 120, tags: ["articles"] },
 );
 
@@ -123,7 +125,7 @@ const getCachedArticlesBySection = unstable_cache(
         select: ARTICLE_CARD_SELECT,
       }),
     ),
-  ["section-articles-v2"],
+  ["section-articles-v3"],
   { revalidate: 120, tags: ["articles", "sections"] },
 );
 
@@ -274,7 +276,7 @@ const getCachedRelatedArticles = unstable_cache(
 
     return [...sameSection, ...fallback];
   },
-  ["related-articles-v2"],
+  ["related-articles-v3"],
   { revalidate: 300, tags: ["articles"] },
 );
 

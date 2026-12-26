@@ -5,6 +5,7 @@ import { formatReadingTime } from "@/lib/readingTime";
 export type ArticleCardData = {
   id: string;
   slug: string;
+  shortCode?: string | null;
   title: string;
   summary: string;
   readingTimeSec: number;
@@ -13,9 +14,13 @@ export type ArticleCardData = {
 };
 
 export function ArticleCard({ article, index = 0 }: { article: ArticleCardData; index?: number }) {
+  const href = article.shortCode
+    ? `/a/${article.shortCode}`
+    : `/article/${encodeURIComponent(article.slug)}`;
+
   return (
     <Link
-      href={`/article/${article.slug}`}
+      href={href}
       /* تحميل مسبق ذكي: بمجرد ظهور البطاقة في الشاشة يجهز كود وبيانات المقال
          في الخلفية — النقر يفتح المقال فورًا في أجزاء من الثانية */
       prefetch={true}

@@ -24,9 +24,27 @@ export async function generateMetadata({ params }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const section = await requireSection((await params).slug);
-  return { title: section.name, alternates: {
-    canonical: `/section/${encodeURIComponent(section.slug)}`,
-  } };
+  const canonical = `/section/${encodeURIComponent(section.slug)}`;
+  const description =
+    section.description?.trim() ||
+    `تصفّح مقالات قسم «${section.name}» على منصة كلام له لازمة — مقالات فكرية ومعرفية عربية رصينة.`;
+
+  return {
+    title: section.name,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      url: canonical,
+      title: `${section.name} | كلام له لازمة`,
+      description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${section.name} | كلام له لازمة`,
+      description,
+    },
+  };
 }
 
 export default async function SectionPage({ params }: {
@@ -74,6 +92,7 @@ export default async function SectionPage({ params }: {
                   article={{
                     id: a.id,
                     slug: a.slug,
+                    shortCode: a.shortCode,
                     title: a.title,
                     summary: a.summary,
                     readingTimeSec: a.readingTimeSec,
@@ -89,4 +108,4 @@ export default async function SectionPage({ params }: {
       <SiteFooter />
     </>
   );
-          }
+}

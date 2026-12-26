@@ -169,6 +169,7 @@ export default async function HomePage() {
                   article={{
                     id: a.id,
                     slug: a.slug,
+                    shortCode: a.shortCode,
                     title: a.title,
                     summary: a.summary,
                     readingTimeSec: a.readingTimeSec,

@@ -51,18 +51,26 @@ const OG_LIGHT_IMAGE =
 /* الوصف والعنوان الوصفي يُدارَان من لوحة التحكم (إعدادات الموقع) */
 async function getMeta() {
   try {
-    const { getSiteConfig } = await import("@/lib/site-config");
-    const cfg = await getSiteConfig();
+    const { getSiteConfig, getSocialLinks } = await import("@/lib/site-config");
+    const [cfg, socials] = await Promise.all([
+      getSiteConfig(),
+      getSocialLinks().catch(() => []),
+    ]);
+    const sameAs = socials
+      .map((s) => s.url)
+      .filter((u) => /^https:\/\//i.test(u) && !/^https:\/\/wa\.me\b/i.test(u));
     return {
       name: cfg.SITE_NAME || "كلام له لازمة",
       title: cfg.SITE_META_TITLE || "كلام له لازمة",
       desc: cfg.SITE_META_DESC,
+      sameAs,
     };
   } catch {
     return {
       name: "كلام له لازمة",
       title: "كلام له لازمة",
       desc: "مش كل كلام لازم يتقال.. بس فيه كلام له لازمة. منصة فكرية ومعرفية عربية: مقالات رصينة، بلا ضجيج، بلا إعلانات — كلام يستحق وقتك.",
+      sameAs: [] as string[],
     };
   }
 }
@@ -76,7 +84,18 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${title.includes("كلام له لازمة") ? "كلام له لازمة" : title}`,
     },
     description: desc,
-    keywords: ["مقالات", "فكر", "ثقافة", "كلام له لازمة", "مقالات عربية"],
+    keywords: [
+      "كلام له لازمة",
+      "منصة كلام له لازمة",
+      "كلام له لازمه",
+      "مقالات عربية",
+      "مقالات فكرية",
+      "فكر",
+      "ثقافة",
+      "الإسلام والحياة",
+      "موازين",
+      "زياد عمرو",
+    ],
     openGraph: {
       type: "website",
       locale: "ar_EG",
@@ -129,19 +148,41 @@ export default async function RootLayout({
   /* عدم استدعاء auth() في الجذر يحرّر كل صفحات المقالات والأقسام والرئيسية
      لكاش Edge / ISR الفوري بدل تحويل الموقع كله إلى SSR ديناميكي بطيء —
      بينما SessionProvider داخل Providers يقرأ الجلسة على العميل فورًا. */
-  const { name, desc } = await getMeta();
+  const { name, desc, sameAs } = await getMeta();
   const websiteJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name,
+    alternateName: [
+      "منصة كلام له لازمة",
+      "كلام له لازمه",
+      "منصة كلام له لازمه",
+      "Kalam Laho Lazma",
+    ],
     url: SITE_URL,
     inLanguage: "ar",
     description: desc,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${SITE_URL}/search?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
     publisher: {
       "@type": "Organization",
       name,
+      alternateName: ["منصة كلام له لازمة", "كلام له لازمه"],
       url: SITE_URL,
       logo: { "@type": "ImageObject", url: `${SITE_URL}/icons/icon-512.png?v=6` },
+      founder: {
+        "@type": "Person",
+        name: "زياد عمرو",
+        alternateName: "Ziad Amr",
+        url: "https://ziadamrme.vercel.app",
+      },
+      ...(sameAs.length > 0 ? { sameAs } : {}),
     },
   };
 

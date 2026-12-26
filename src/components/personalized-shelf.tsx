@@ -8,6 +8,7 @@ import { formatReadingTime } from "@/lib/readingTime";
 export type PersonalizedArticleItem = {
   id: string;
   slug: string;
+  shortCode?: string | null;
   title: string;
   summary: string;
   readingTimeSec: number;
@@ -206,7 +207,7 @@ export function PersonalizedShelf({ articles: initialArticles }: { articles?: Pe
             {articles.map((a) => (
               <Link
                 key={a.id}
-                href={`/article/${a.slug}`}
+                href={a.shortCode ? `/a/${a.shortCode}` : `/article/${encodeURIComponent(a.slug)}`}
                 prefetch={true}
                 className="group block rounded-2xl border p-4 transition-all hover:-translate-y-0.5 hover:border-(--accent)"
                 style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
