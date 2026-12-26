@@ -84,9 +84,22 @@ export async function POST(
           update: { value },
         });
       } catch (e: unknown) {
-        /* سباق تزامن P2002 عند نقرتين متطابقتين في اللحظة نفسها → تحديث آمن */
-        if ((e as { code?: string })?.code === "P2002") {
-          await prisma.commentVote.update({ where: voteKey, data: { value } });
+        /* سباق تزامن: P2002 (صف اتعمل في اللحظة نفسها) أو P2025 (صف اختفى بين
+           القراءة والكتابة) — الاتنين بيترجعوا لحالة سليمة بدل 500 للعميل. */
+        const code = (e as { code?: string })?.code;
+        if (code === "P2002" || code === "P2025") {
+          try {
+            await prisma.commentVote.upsert({
+              where: voteKey,
+              create: { commentId, userId: session.user.id, value },
+              update: { value },
+            });
+          } catch (retryErr) {
+            const retryCode = (retryErr as { code?: string })?.code;
+            if (retryCode !== "P2002" && retryCode !== "P2025") throw retryErr;
+            /* سباق نادر جدًا: الصف بيتغيّر تحت إيدينا — نعتبره بلا تصويت بدل 500 */
+            myVote = null;
+          }
         } else {
           throw e;
         }
