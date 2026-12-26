@@ -94,6 +94,65 @@ function ThemeProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/* ===================== حارس الزوم لإحساس التطبيق المثبّت (PWA) ===================== */
+
+function isZoomAllowedTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.closest('[data-allow-zoom="true"]')) return true;
+  if (target.closest('[role="dialog"] img')) return true;
+  return false;
+}
+
+function AppZoomGuard() {
+  useEffect(() => {
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+    if (!isStandalone) return;
+
+    const onGesture: EventListener = (e) => {
+      if (isZoomAllowedTarget(e.target)) return;
+      e.preventDefault();
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length <= 1) return;
+      if (isZoomAllowedTarget(e.target)) return;
+      e.preventDefault();
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      if (isZoomAllowedTarget(e.target)) return;
+      e.preventDefault();
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      if (e.key === "+" || e.key === "-" || e.key === "=" || e.key === "0") {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener("gesturestart", onGesture, { passive: false });
+    document.addEventListener("gesturechange", onGesture, { passive: false });
+    document.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.removeEventListener("gesturestart", onGesture);
+      document.removeEventListener("gesturechange", onGesture);
+      document.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
+  return null;
+}
+
 /* ===================== تسجيل Service Worker ===================== */
 
 function ServiceWorkerRegistrar() {
@@ -374,6 +433,7 @@ export function Providers({
           <SessionRevocationWatcher />
           {/* تنبيه انتهاء الجلسة بعد الإبطال الفعلي */}
           <SessionEndedToast />
+          <AppZoomGuard />
           <ServiceWorkerRegistrar />
         </DialogProvider>
       </ThemeProvider>

@@ -51,6 +51,7 @@ export function ProfileAvatarLightbox({
           role="dialog"
           aria-modal="true"
           aria-label={`صورة ${alt}`}
+          data-allow-zoom="true"
           className="fixed inset-0 z-90 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm animate-fade-in"
           onClick={() => setOpen(false)}
         >
