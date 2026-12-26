@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ArticleCard } from "@/components/article-card";
 import { FirstVisitHint } from "@/components/first-visit-hint";
+import { OG_LIGHT_IMAGE } from "@/app/article/article-view";
 import { getArticlesBySection, getRoutingSections } from "@/lib/db-queries";
 import { requireSection } from "@/lib/section-route";
 import { SECTIONS, RETIRED_SECTION_SLUGS } from "@/lib/sections";
@@ -38,11 +39,13 @@ export async function generateMetadata({ params }: {
       url: canonical,
       title: `${section.name} | كلام له لازمة`,
       description,
+      images: [{ url: OG_LIGHT_IMAGE, width: 1200, height: 630, alt: `${section.name} | كلام له لازمة` }],
     },
     twitter: {
       card: "summary_large_image",
       title: `${section.name} | كلام له لازمة`,
       description,
+      images: [OG_LIGHT_IMAGE],
     },
   };
 }
