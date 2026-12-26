@@ -52,7 +52,7 @@ export async function DELETE(request: Request) {
     /* مقالات تعليقاته المعتمدة لإعادة توليد صفحاتها بعد الحذف */
     const approved = await prisma.comment.findMany({
       where: { userId: uid, status: "APPROVED" },
-      select: { article: { select: { slug: true } } },
+      select: { article: { select: { slug: true, shortCode: true } } },
     });
 
     /* عُدّ ما سيُمحى — يودَع في السجل الرقابي كتفاصيل تقنية */
@@ -152,7 +152,9 @@ export async function DELETE(request: Request) {
 
     /* إعادة توليد الصفحات التي ظهرت فيها تعليقاته */
     const slugs = [...new Set(approved.map((c) => c.article.slug))];
+    const shortCodes = [...new Set(approved.map((c) => c.article.shortCode).filter((c): c is string => Boolean(c)))];
     for (const slug of slugs) revalidatePath(`/article/${slug}`);
+    for (const code of shortCodes) revalidatePath(`/a/${code}`);
     revalidatePath("/profile");
 
     return NextResponse.json({ ok: true, auditId });

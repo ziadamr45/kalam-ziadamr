@@ -12,6 +12,14 @@ import { requestIp, logSecurityEvent } from "@/lib/rate-limit";
 import { recordServerError } from "@/lib/error-alert";
 import { hasPrivilege } from "@/lib/vip";
 
+function revalidateArticlePaths(article: { slug?: string | null; shortCode?: string | null } | null | undefined) {
+  if (!article) return;
+  try {
+    if (article.slug) revalidatePath(`/article/${article.slug}`);
+    if (article.shortCode) revalidatePath(`/a/${article.shortCode}`);
+  } catch {}
+}
+
 async function readAutoApprove(): Promise<boolean> {
   try {
     const row = await prisma.systemSetting.findUnique({ where: { key: "system_settings" } });
@@ -125,7 +133,7 @@ export async function POST(request: Request) {
 
     const article = await prisma.article.findUnique({
       where: { id: articleId },
-      select: { id: true, title: true, slug: true, commentsEnabled: true },
+      select: { id: true, title: true, slug: true, shortCode: true, commentsEnabled: true },
     });
     if (!article) {
       return NextResponse.json({ error: "المقال غير موجود" }, { status: 404 });
@@ -187,13 +195,12 @@ export async function POST(request: Request) {
     });
 
     if (autoApproved) {
-      try {
-        revalidatePath(`/article/${article.slug}`);
-      } catch {}
+      revalidateArticlePaths(article);
 
       const actorName = session.user.name ?? "قارئ";
       const snippet = `${trimmed.slice(0, 100)}${trimmed.length > 100 ? "…" : ""}`;
-      const deepLink = `/article/${article.slug}#comment-${created.id}`;
+      const articlePath = article.shortCode ? `/a/${article.shortCode}` : `/article/${article.slug}`;
+      const deepLink = `${articlePath}#comment-${created.id}`;
 
       if (replyTargetUserId && replyTargetUserId !== session.user.id) {
         void dispatchNotification({
@@ -317,7 +324,7 @@ export async function PATCH(request: Request) {
       prisma.user.findUnique({ where: { id: session.user.id }, select: { banned: true } }),
       prisma.comment.findUnique({
         where: { id },
-        select: { id: true, userId: true, status: true, article: { select: { slug: true } } },
+        select: { id: true, userId: true, status: true, article: { select: { slug: true, shortCode: true } } },
       }),
     ]);
     if (!user || user.banned) {
@@ -361,11 +368,7 @@ export async function PATCH(request: Request) {
       select: { id: true, content: true, status: true, editedAt: true },
     });
 
-    if (comment.article?.slug) {
-      try {
-        revalidatePath(`/article/${comment.article.slug}`);
-      } catch {}
-    }
+    revalidateArticlePaths(comment.article);
 
     return NextResponse.json({
       ok: true,
@@ -402,7 +405,7 @@ export async function DELETE(request: Request) {
     }
     const comment = await prisma.comment.findUnique({
       where: { id },
-      select: { id: true, userId: true, status: true, article: { select: { slug: true } } },
+      select: { id: true, userId: true, status: true, article: { select: { slug: true, shortCode: true } } },
     });
     if (!comment) {
       return NextResponse.json({ error: "التعليق غير موجود" }, { status: 404 });
@@ -411,10 +414,8 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "لا تملك صلاحية حذف هذا التعليق" }, { status: 403 });
     }
     await prisma.comment.delete({ where: { id: comment.id } });
-    if (comment.status === "APPROVED" && comment.article?.slug) {
-      try {
-        revalidatePath(`/article/${comment.article.slug}`);
-      } catch {}
+    if (comment.status === "APPROVED") {
+      revalidateArticlePaths(comment.article);
     }
     return NextResponse.json({ ok: true });
   } catch (err) {

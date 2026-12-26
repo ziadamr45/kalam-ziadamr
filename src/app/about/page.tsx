@@ -2,14 +2,31 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { OG_LIGHT_IMAGE } from "@/app/article/article-view";
 import { getActiveSections } from "@/lib/db-queries";
 
 export const revalidate = 3600;
 
+const ABOUT_DESC =
+  "فلسفة «كلام له لازمة» ومعايير النشر الصارمة ومواعيد النشر الهادئة قبل أن يرى أي مقال النور.";
+
 export const metadata: Metadata = {
   title: "عن المنصة",
-  description: "فلسفة «كلام له لازمة» ومعايير النشر الصارمة ومواعيد النشر الهادئة قبل أن يرى أي مقال النور.",
+  description: ABOUT_DESC,
   alternates: { canonical: "/about" },
+  openGraph: {
+    type: "website",
+    url: "/about",
+    title: "عن المنصة | كلام له لازمة",
+    description: ABOUT_DESC,
+    images: [{ url: OG_LIGHT_IMAGE, width: 1200, height: 630, alt: "عن منصة كلام له لازمة" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "عن المنصة | كلام له لازمة",
+    description: ABOUT_DESC,
+    images: [OG_LIGHT_IMAGE],
+  },
 };
 
 const CHECKLIST = [

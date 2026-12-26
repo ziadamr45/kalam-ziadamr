@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { prisma } from "@/lib/prisma";
 import { recordServerError } from "@/lib/error-alert";
 import { secretMatches } from "@/lib/secure-compare";
 
@@ -18,6 +19,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as {
       paths?: string[];
       slug?: string;
+      shortCode?: string;
       layout?: boolean;
       tag?: string;
       tags?: string[];
@@ -41,12 +43,22 @@ export async function POST(request: Request) {
       revalidatePath(path, body.layout ? "layout" : undefined);
     }
 
-    /* إعادة تحقق صريحة على مستوى صفحة المقال الديناميكي لحظة النشر */
+    /* إعادة تحقق صريحة على مستوى صفحة المقال الديناميكي (السلَج + المسار القصير) لحظة النشر */
+    let shortCode = body.shortCode?.trim() || null;
     if (body.slug) {
       revalidatePath(`/article/${body.slug}`, "page");
+      if (!shortCode) {
+        const found = await prisma.article
+          .findFirst({ where: { slug: body.slug }, select: { shortCode: true } })
+          .catch(() => null);
+        shortCode = found?.shortCode ?? null;
+      }
+    }
+    if (shortCode) {
+      revalidatePath(`/a/${shortCode}`, "page");
     }
 
-    return NextResponse.json({ ok: true, revalidated: paths });
+    return NextResponse.json({ ok: true, revalidated: paths, shortCode });
   } catch (err) {
     await recordServerError({ err, app: "PUBLIC", path: "/api/revalidate", method: request.method, requestId: request.headers.get("x-kalam-rid"), url: `${process.env.NEXT_PUBLIC_ADMIN_URL ?? ""}/system?tab=errors` });
     return NextResponse.json({ error: "فشل إعادة التحقق" }, { status: 500 });

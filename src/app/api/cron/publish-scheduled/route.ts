@@ -35,7 +35,7 @@ async function runCalmReaderNudges(): Promise<{ weeklyDigestSent: number; readin
       const recentArticles = await prisma.article.findMany({
         where: { status: "PUBLISHED", publishedAt: { gte: sevenDaysAgo } },
         orderBy: { publishedAt: "desc" },
-        select: { id: true, slug: true, title: true },
+        select: { id: true, slug: true, shortCode: true, title: true },
         take: 4,
       });
 
@@ -74,6 +74,7 @@ async function runCalmReaderNudges(): Promise<{ weeklyDigestSent: number; readin
           if (unread.length === 0) continue;
 
           const titles = unread.slice(0, 2).map((a) => `«${a.title}»`).join(" و");
+          const singleLink = unread[0].shortCode ? `/a/${unread[0].shortCode}` : `/article/${unread[0].slug}`;
           await dispatchNotification({
             userId: u.id,
             type: "BROADCAST",
@@ -82,7 +83,7 @@ async function runCalmReaderNudges(): Promise<{ weeklyDigestSent: number; readin
               unread.length === 1
                 ? `في انتظارك وقت فراغك مقال هذا الأسبوع: ${titles}.`
                 : `مقالان من هذا الأسبوع في انتظارك وقت فراغك: ${titles}.`,
-            link: unread.length === 1 ? `/article/${unread[0].slug}` : "/#latest-articles",
+            link: unread.length === 1 ? singleLink : "/#latest-articles",
             pushTag: "weekly-digest",
             channels: "IN_APP_AND_PUSH",
           }).catch(() => {});
@@ -103,7 +104,7 @@ async function runCalmReaderNudges(): Promise<{ weeklyDigestSent: number; readin
         select: {
           userId: true,
           progress: true,
-          article: { select: { id: true, slug: true, title: true } },
+          article: { select: { id: true, slug: true, shortCode: true, title: true } },
         },
         take: 200,
       }),
@@ -115,7 +116,7 @@ async function runCalmReaderNudges(): Promise<{ weeklyDigestSent: number; readin
         orderBy: { createdAt: "desc" },
         select: {
           userId: true,
-          article: { select: { id: true, slug: true, title: true } },
+          article: { select: { id: true, slug: true, shortCode: true, title: true } },
         },
         take: 200,
       }),
@@ -133,17 +134,26 @@ async function runCalmReaderNudges(): Promise<{ weeklyDigestSent: number; readin
       users.map((u) => [u.id, (u.notificationPrefs ?? null) as { readingReminders?: boolean } | null]),
     );
     const alreadyReminded = new Set(recentReminders.map((r) => r.userId));
-    const candidateByUser = new Map<string, { slug: string; title: string; progress?: number }>();
+    const candidateByUser = new Map<string, { slug: string; shortCode: string | null; title: string; progress?: number }>();
 
     for (const h of halfRead) {
       if (!userPrefsMap.has(h.userId) || alreadyReminded.has(h.userId)) continue;
       if (!candidateByUser.has(h.userId)) {
-        candidateByUser.set(h.userId, { slug: h.article.slug, title: h.article.title, progress: h.progress });
+        candidateByUser.set(h.userId, {
+          slug: h.article.slug,
+          shortCode: h.article.shortCode,
+          title: h.article.title,
+          progress: h.progress,
+        });
       }
     }
     for (const s of savedRows) {
       if (!userPrefsMap.has(s.userId) || alreadyReminded.has(s.userId) || candidateByUser.has(s.userId)) continue;
-      candidateByUser.set(s.userId, { slug: s.article.slug, title: s.article.title });
+      candidateByUser.set(s.userId, {
+        slug: s.article.slug,
+        shortCode: s.article.shortCode,
+        title: s.article.title,
+      });
     }
 
     for (const [userId, item] of candidateByUser) {
@@ -155,7 +165,7 @@ async function runCalmReaderNudges(): Promise<{ weeklyDigestSent: number; readin
         message: item.progress
           ? `توقفت عند ${new Intl.NumberFormat("ar-EG").format(item.progress)}٪ من مقال «${item.title}» — يمكنك متابعة القراءة من حيث توقفت متى شئت.`
           : `حفظت مقال «${item.title}» للقراءة لاحقًا — متى وجدت دقائق هادئة، فهو في انتظارك.`,
-        link: `/article/${item.slug}`,
+        link: item.shortCode ? `/a/${item.shortCode}` : `/article/${item.slug}`,
         pushTag: "reading-reminder",
         channels: "IN_APP_AND_PUSH",
       }).catch(() => {});
@@ -181,7 +191,7 @@ export async function GET(request: Request) {
   try {
     const due = await prisma.article.findMany({
       where: { status: "SCHEDULED", scheduledAt: { lte: new Date() } },
-      select: { id: true, slug: true, title: true, sectionId: true },
+      select: { id: true, slug: true, shortCode: true, title: true, sectionId: true },
     });
 
     const paths = new Set<string>(["/"]);
@@ -204,6 +214,7 @@ export async function GET(request: Request) {
         });
         published += 1;
         paths.add(`/article/${article.slug}`);
+        if (article.shortCode) paths.add(`/a/${article.shortCode}`);
         const sectionSlug = article.sectionId ? sectionSlugById.get(article.sectionId) : null;
         if (sectionSlug) paths.add(`/section/${sectionSlug}`);
       }
@@ -220,7 +231,7 @@ export async function GET(request: Request) {
             type: "ARTICLE_PUBLISHED",
             title: `مقال جديد: ${article.title}`,
             message: "مقالٌ جديد على منصة «كلام له لازمة» — في انتظارك وقت فراغك وهدوء بالك.",
-            link: `/article/${article.slug}`,
+            link: article.shortCode ? `/a/${article.shortCode}` : `/article/${article.slug}`,
             pushTag: "new-article",
           });
         }

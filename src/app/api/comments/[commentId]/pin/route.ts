@@ -40,7 +40,7 @@ export async function POST(
 
     const comment = await prisma.comment.findUnique({
       where: { id: commentId },
-      select: { id: true, userId: true, articleId: true, article: { select: { slug: true } } },
+      select: { id: true, userId: true, articleId: true, article: { select: { slug: true, shortCode: true } } },
     });
     if (!comment) {
       return NextResponse.json({ error: "التعليق غير موجود" }, { status: 404 });
@@ -68,6 +68,9 @@ export async function POST(
     if (comment.article?.slug) {
       revalidatePath(`/article/${comment.article.slug}`);
       revalidatePath(`/article/${encodeURIComponent(comment.article.slug)}`);
+    }
+    if (comment.article?.shortCode) {
+      revalidatePath(`/a/${comment.article.shortCode}`);
     }
 
     writePublicTrail({
