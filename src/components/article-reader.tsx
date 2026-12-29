@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { requestAuth, onAuthIntent } from "@/components/auth-gate";
 import { AudioPlayer } from "@/components/audio-player";
 import { QuoteGenerator } from "@/components/quote-generator";
+import { ZoomableImageLightbox } from "@/components/zoomable-image-lightbox";
 import { mobileReadingToolClass, ReadingToolIcon } from "@/components/reading-tool-card";
 import { ArticleBlocks } from "@/components/markdown-blocks";
 import { FirstVisitHint } from "@/components/first-visit-hint";
@@ -132,20 +133,6 @@ export function ArticleReader({
     setTashkeel(prefOn);
     setTashkeelGateLifted(true);
   }, [tashkeelAllowed]);
-
-  useEffect(() => {
-    if (!coverLightboxOpen) return;
-    const prevOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setCoverLightboxOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.documentElement.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [coverLightboxOpen]);
 
   const contentRef = useRef<HTMLDivElement | null>(null);
 
@@ -816,36 +803,15 @@ export function ArticleReader({
         </div>
       )}
 
-      {coverLightboxOpen && watermarkedCover && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`غلاف: ${article.title}`}
-          onContextMenu={(e) => e.preventDefault()}
-          className="fixed inset-0 z-90 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm animate-fade-in"
-          onClick={() => setCoverLightboxOpen(false)}
-        >
-          <button
-            type="button"
-            onClick={() => setCoverLightboxOpen(false)}
-            aria-label="إغلاق معاينة الغلاف"
-            className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={watermarkedCover}
-            alt={article.title}
-            draggable={false}
-            onClick={(e) => e.stopPropagation()}
-            onContextMenu={(e) => e.preventDefault()}
-            className="max-h-[85dvh] max-w-[92vw] select-none rounded-2xl object-contain shadow-2xl"
-          />
-        </div>
+      {watermarkedCover && (
+        <ZoomableImageLightbox
+          open={coverLightboxOpen}
+          onClose={() => setCoverLightboxOpen(false)}
+          src={watermarkedCover}
+          alt={article.title}
+          ariaLabel={`غلاف: ${article.title}`}
+          protectContextMenu
+        />
       )}
 
       {audioEnabled && article.audioUrl && (
