@@ -63,6 +63,9 @@ export function ArticleReader({
   const [tashkeel, setTashkeel] = useState(false);
   const [tashkeelGateLifted, setTashkeelGateLifted] = useState(false);
   const [coverLightboxOpen, setCoverLightboxOpen] = useState(false);
+  const [coverLoaded, setCoverLoaded] = useState(false);
+  const [coverFailed, setCoverFailed] = useState(false);
+  const coverImgRef = useRef<HTMLImageElement | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const toolsButtonRef = useRef<HTMLButtonElement>(null);
   const toolsPanelRef = useRef<HTMLDivElement>(null);
@@ -419,6 +422,15 @@ export function ArticleReader({
 
   const watermarkedCover = useMemo(() => withCoverWatermark(article.coverImage), [article.coverImage]);
 
+  useEffect(() => {
+    setCoverLoaded(false);
+    setCoverFailed(false);
+    const img = coverImgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setCoverLoaded(true);
+    }
+  }, [watermarkedCover]);
+
   return (
     <div className={`relative ${tashkeelAllowed ? "tashkeel-ok" : ""}`}>
       {(showSummary || saveMenuOpen || toolsOpen) && (
@@ -747,22 +759,57 @@ export function ArticleReader({
         ]}
       />
 
-      {watermarkedCover && (
-        <div className="print-cover page-chrome mt-8 overflow-hidden rounded-2xl shadow-soft">
+      {watermarkedCover && !coverFailed && (
+        <div
+          className="print-cover page-chrome relative mt-8 aspect-video w-full overflow-hidden rounded-2xl border shadow-soft"
+          style={{ background: "var(--bg-soft)", borderColor: "var(--border)" }}
+        >
+          {!coverLoaded && (
+            <div
+              className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 animate-pulse motion-reduce:animate-none"
+              style={{ color: "var(--ink-muted)" }}
+              aria-hidden
+            >
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="opacity-55"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="9" cy="9" r="2" />
+                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+              </svg>
+              <span className="font-ui text-xs font-medium opacity-75">جارٍ تحميل غلاف المقال…</span>
+            </div>
+          )}
           <button
             type="button"
-            onClick={() => setCoverLightboxOpen(true)}
+            onClick={() => coverLoaded && setCoverLightboxOpen(true)}
             onContextMenu={(e) => e.preventDefault()}
+            disabled={!coverLoaded}
             aria-label={`عرض غلاف المقال كاملًا: ${article.title}`}
-            title="اضغط لعرض الغلاف كاملًا"
-            className="block w-full cursor-zoom-in focus:outline-hidden"
+            title={coverLoaded ? "اضغط لعرض الغلاف كاملًا" : "جارٍ تحميل الغلاف…"}
+            className={`block h-full w-full focus:outline-hidden ${coverLoaded ? "cursor-zoom-in" : "cursor-default"}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
+              ref={coverImgRef}
               src={watermarkedCover}
               alt={article.title}
               draggable={false}
-              className="pointer-events-none w-full select-none object-cover"
+              fetchPriority="high"
+              decoding="async"
+              onLoad={() => setCoverLoaded(true)}
+              onError={() => setCoverFailed(true)}
+              className={`pointer-events-none h-full w-full select-none object-cover transition-opacity duration-300 ${
+                coverLoaded ? "opacity-100" : "opacity-0"
+              }`}
               loading="eager"
             />
           </button>
